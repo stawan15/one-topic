@@ -23,6 +23,7 @@ defmodule OneTopic.NewsFixtures do
         category: "World",
         level: "B1",
         read_seconds: 90,
+        locale: "en",
         published_on: Date.utc_today(),
         status: :published
       })
@@ -31,12 +32,47 @@ defmodule OneTopic.NewsFixtures do
     topic
   end
 
+  def source_fixture(attrs \\ %{}) do
+    unique = System.unique_integer([:positive])
+
+    attrs =
+      attrs
+      |> Map.new()
+      |> Enum.into(%{
+        name: "Test Source #{unique}",
+        feed_url: "https://example.com/feed-#{unique}.xml",
+        category: "World",
+        locale: "en"
+      })
+
+    {:ok, source} = News.create_source(attrs)
+    source
+  end
+
+  def article_fixture(source, attrs \\ %{}) do
+    unique = System.unique_integer([:positive])
+
+    attrs =
+      attrs
+      |> Map.new()
+      |> Enum.into(%{
+        title: "Test headline #{unique}",
+        url: "https://example.com/story-#{unique}",
+        summary: "A short summary.",
+        fetched_at: DateTime.utc_now() |> DateTime.truncate(:second)
+      })
+
+    {:ok, article} = News.create_article(source, attrs)
+    article
+  end
+
   def subscriber_fixture(attrs \\ %{}) do
     attrs = Map.new(attrs)
     email = Map.get(attrs, :email, "reader#{System.unique_integer([:positive])}@example.com")
     confirmed? = Map.get(attrs, :confirmed, false)
+    locale = Map.get(attrs, :locale, "en")
 
-    {:ok, subscriber} = News.subscribe(email)
+    {:ok, subscriber} = News.subscribe(email, locale)
 
     if confirmed? do
       {:ok, subscriber} = News.confirm_subscriber(subscriber.confirmation_token)

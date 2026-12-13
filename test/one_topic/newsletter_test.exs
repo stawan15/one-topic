@@ -26,4 +26,19 @@ defmodule OneTopic.NewsletterTest do
     assert {:ok, %{sent: 1, already_sent: 0}} = Newsletter.send_daily(topic)
     assert {:ok, %{sent: 0, already_sent: 1}} = Newsletter.send_daily(topic)
   end
+
+  test "send_daily sends each language to its own subscribers" do
+    english = topic_fixture(%{title: "English today", locale: "en"})
+    thai = topic_fixture(%{title: "Thai today", locale: "th"})
+
+    english_reader = subscriber_fixture(%{confirmed: true, locale: "en"})
+    thai_reader = subscriber_fixture(%{confirmed: true, locale: "th"})
+
+    assert {:ok, %{sent: 2, already_sent: 0, errors: []}} = Newsletter.send_daily()
+
+    assert OneTopic.News.delivery_exists?(english_reader, english)
+    assert OneTopic.News.delivery_exists?(thai_reader, thai)
+    refute OneTopic.News.delivery_exists?(english_reader, thai)
+    refute OneTopic.News.delivery_exists?(thai_reader, english)
+  end
 end

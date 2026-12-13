@@ -20,4 +20,16 @@ defmodule OneTopicWeb.ArchiveLiveTest do
     refute html =~ "Draft brief"
     assert has_element?(view, "#archive")
   end
+
+  test "shows Thai briefs when Thai is selected", %{conn: conn} do
+    topic_fixture(%{title: "บรีฟในคลังภาษาไทย", locale: "th"})
+    topic_fixture(%{title: "English archive brief", locale: "en"})
+    conn = Plug.Test.init_test_session(conn, %{"locale" => "th"})
+
+    {:ok, _view, html} = live(conn, ~p"/archive")
+
+    assert html =~ "บรีฟในคลังภาษาไทย"
+    refute html =~ "English archive brief"
+    assert html =~ "คลังข่าว"
+  end
 end

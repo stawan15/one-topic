@@ -10,6 +10,7 @@ defmodule OneTopic.News do
 
   def categories, do: Topic.categories()
   def levels, do: Topic.levels()
+  def locales, do: Topic.locales()
 
   ## Topics
 
@@ -20,10 +21,10 @@ defmodule OneTopic.News do
     |> Repo.all()
   end
 
-  def list_published_topics(take \\ nil) do
+  def list_published_topics(locale \\ "en", take \\ nil) do
     query =
       from t in Topic,
-        where: t.status == :published,
+        where: t.status == :published and t.locale == ^locale,
         order_by: [desc: t.published_on, desc: t.inserted_at],
         preload: [:glossary_terms]
 
@@ -52,22 +53,22 @@ defmodule OneTopic.News do
     )
   end
 
-  def get_today_topic do
+  def get_today_topic(locale \\ "en") do
     today = Date.utc_today()
 
     Repo.one(
       from t in Topic,
-        where: t.status == :published and t.published_on <= ^today,
+        where: t.status == :published and t.locale == ^locale and t.published_on <= ^today,
         order_by: [desc: t.published_on, desc: t.inserted_at],
         limit: 1,
         preload: [:glossary_terms]
     )
   end
 
-  def get_previous_topic(%Topic{published_on: date}) do
+  def get_previous_topic(%Topic{published_on: date, locale: locale}) do
     Repo.one(
       from t in Topic,
-        where: t.status == :published and t.published_on < ^date,
+        where: t.status == :published and t.locale == ^locale and t.published_on < ^date,
         order_by: [desc: t.published_on, desc: t.inserted_at],
         limit: 1,
         preload: [:glossary_terms]
@@ -151,16 +152,19 @@ defmodule OneTopic.News do
 
   ## Candidate articles
 
-  def list_candidate_articles(take \\ 50) do
+  def list_candidate_articles(locale \\ "en", take \\ 50) do
     cutoff = DateTime.utc_now() |> DateTime.add(-48, :hour) |> DateTime.truncate(:second)
 
-    Repo.all(
+    query =
       from a in Article,
+        join: s in assoc(a, :source),
         where: a.status == :new and a.fetched_at >= ^cutoff,
-        order_by: [desc: a.fetched_at],
+        order_by: [desc_nulls_last: a.published_at, desc: a.fetched_at, desc: a.id],
         limit: ^take,
         preload: [:source]
-    )
+
+    query = if locale, do: where(query, [a, s], s.locale == ^locale), else: query
+    Repo.all(query)
   end
 
   def get_article!(id) do
@@ -168,10 +172,49 @@ defmodule OneTopic.News do
     |> Repo.preload(:source)
   end
 
+  @doc """
+  Recent headlines for the public news deck.
+
+  Filters: `:all`, `:th`, `:en`, or `:cyber`.
+  """
+  def list_recent_articles(filter \\ :all, take \\ 36) do
+    cutoff = DateTime.utc_now() |> DateTime.add(-72, :hour) |> DateTime.truncate(:second)
+    filter = normalize_article_filter(filter)
+
+    query =
+      from a in Article,
+        join: s in assoc(a, :source),
+        where: a.status != :ignored and a.fetched_at >= ^cutoff,
+        order_by: [desc_nulls_last: a.published_at, desc: a.fetched_at, desc: a.id],
+        limit: ^take,
+        preload: [:source]
+
+    query =
+      case filter do
+        :th -> where(query, [a, s], s.locale == "th")
+        :en -> where(query, [a, s], s.locale == "en")
+        :cyber -> where(query, [a, s], s.category == "Cyber")
+        :all -> query
+      end
+
+    Repo.all(query)
+  end
+
+  defp normalize_article_filter(filter) when filter in [:all, :th, :en, :cyber], do: filter
+  defp normalize_article_filter("th"), do: :th
+  defp normalize_article_filter("en"), do: :en
+  defp normalize_article_filter("cyber"), do: :cyber
+  defp normalize_article_filter(_filter), do: :all
+
   def create_article(%Source{} = source, attrs) do
     %Article{source_id: source.id}
     |> Article.changeset(attrs)
-    |> Repo.insert(on_conflict: :nothing, conflict_target: :url)
+    |> Repo.insert(
+      # Keep an existing image (including a cached og:image) when the feed
+      # returns the same URL without an image.
+      on_conflict: {:replace, [:title, :summary, :published_at, :fetched_at]},
+      conflict_target: :url
+    )
   end
 
   def ignore_article(%Article{} = article) do
@@ -189,17 +232,16 @@ defmodule OneTopic.News do
 
   ## Subscribers
 
-  def subscribe(email) do
+  def subscribe(email, locale \\ "en") do
     email = normalize_email(email)
+    locale = if locale in locales(), do: locale, else: "en"
 
     case Repo.get_by(Subscriber, email: email) do
       nil ->
         %Subscriber{}
-        |> Subscriber.changeset(%{
-          email: email,
-          confirmation_token: token(),
-          unsubscribe_token: token()
-        })
+        |> Subscriber.changeset(%{email: email, locale: locale})
+        |> Ecto.Changeset.put_change(:confirmation_token, token())
+        |> Ecto.Changeset.put_change(:unsubscribe_token, token())
         |> Repo.insert()
 
       subscriber ->
@@ -218,7 +260,7 @@ defmodule OneTopic.News do
 
       %Subscriber{confirmed_at: nil} = subscriber ->
         subscriber
-        |> Subscriber.changeset(%{confirmed_at: now()})
+        |> Ecto.Changeset.change(confirmed_at: now())
         |> Repo.update()
 
       subscriber ->
@@ -233,12 +275,14 @@ defmodule OneTopic.News do
     end
   end
 
-  def list_confirmed_subscribers do
-    Repo.all(
+  def list_confirmed_subscribers(locale \\ nil) do
+    query =
       from s in Subscriber,
         where: not is_nil(s.confirmed_at),
         order_by: [asc: s.inserted_at]
-    )
+
+    query = if locale, do: where(query, [s], s.locale == ^locale), else: query
+    Repo.all(query)
   end
 
   ## Deliveries

@@ -3,22 +3,27 @@ defmodule OneTopicWeb.Admin.CandidateLive do
 
   alias OneTopic.News
   alias OneTopic.News.Fetcher
+  alias OneTopicWeb.Locale
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
+    locale = Locale.from_session(session)
+    source_count = Enum.count(News.list_active_sources(), &(&1.locale == locale))
+
     {:ok,
      socket
+     |> assign(:locale, locale)
      |> assign(:page_title, "Admin · Candidates")
      |> assign(:page_description, "Recent headlines from the RSS sources.")
      |> assign(:active, :admin)
-     |> assign(:source_count, length(News.list_active_sources()))
-     |> stream(:articles, News.list_candidate_articles())}
+     |> assign(:source_count, source_count)
+     |> stream(:articles, News.list_candidate_articles(locale))}
   end
 
   @impl true
   def handle_event("fetch", _params, socket) do
     result = Fetcher.fetch_all()
-    articles = News.list_candidate_articles()
+    articles = News.list_candidate_articles(socket.assigns.locale)
 
     message =
       "Fetched #{result.fetched} headlines from #{result.sources} sources." <>
@@ -51,7 +56,7 @@ defmodule OneTopicWeb.Admin.CandidateLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={@active}>
+    <Layouts.app flash={@flash} active={@active} locale={@locale}>
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">Admin</p>
@@ -59,8 +64,8 @@ defmodule OneTopicWeb.Admin.CandidateLive do
             Candidate headlines
           </h1>
           <p class="mt-2 max-w-2xl text-sm leading-6 text-muted">
-            Recent headlines from {@source_count} public RSS sources. Pick one, then write the
-            simple-English brief. The site never copies the full article.
+            Recent {if @locale == "th", do: "Thai", else: "English"} headlines from {@source_count} public RSS sources. Pick one, then write the brief. The site never
+            copies the full article.
           </p>
         </div>
 

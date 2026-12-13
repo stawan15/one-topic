@@ -86,6 +86,8 @@ defmodule OneTopicWeb do
       import Phoenix.HTML
       # Core UI components
       import OneTopicWeb.CoreComponents
+      # Tiny two-language dictionary
+      import OneTopicWeb.Locale, only: [t: 2, t: 3]
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

@@ -6,6 +6,7 @@ defmodule OneTopic.News.Source do
     field :name, :string
     field :feed_url, :string
     field :category, :string
+    field :locale, :string, default: "en"
     field :active, :boolean, default: true
     field :last_fetched_at, :utc_datetime
 
@@ -17,11 +18,12 @@ defmodule OneTopic.News.Source do
   @doc false
   def changeset(source, attrs) do
     source
-    |> cast(attrs, [:name, :feed_url, :category, :active])
+    |> cast(attrs, [:name, :feed_url, :category, :locale, :active])
     |> validate_required([:name, :feed_url, :category])
     |> validate_format(:feed_url, ~r/^https?:\/\//,
       message: "must start with http:// or https://"
     )
+    |> validate_inclusion(:locale, OneTopic.News.Topic.locales())
     |> unique_constraint(:feed_url)
   end
 

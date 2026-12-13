@@ -34,6 +34,36 @@ defmodule OneTopic.NewsTest do
       assert [%{term: "regulation"}] = topic.glossary_terms
     end
 
+    test "topics are filtered by language" do
+      english = topic_fixture(%{title: "English brief", locale: "en"})
+      thai = topic_fixture(%{title: "Thai brief", locale: "th"})
+
+      assert News.get_today_topic("en").id == english.id
+      assert News.get_today_topic("th").id == thai.id
+      assert News.get_previous_topic(thai) == nil
+    end
+
+    test "a Thai title gets a usable slug" do
+      assert {:ok, topic} =
+               News.save_topic(
+                 %Topic{},
+                 %{
+                   title: "ทดสอบหัวข้อ",
+                   summary: "สรุปสั้น ๆ",
+                   bullets: ["ประเด็นแรก", "ประเด็นที่สอง"],
+                   why_matters: "เพราะเรื่องนี้สำคัญ",
+                   category: "World",
+                   locale: "th",
+                   published_on: Date.utc_today(),
+                   status: :published
+                 },
+                 []
+               )
+
+      assert topic.slug =~ "ทดสอบหัวข้อ"
+      assert topic.slug =~ ~r/^\d{4}-\d{2}-\d{2}-/
+    end
+
     test "a published topic needs the full brief" do
       assert {:error, changeset} =
                News.save_topic(

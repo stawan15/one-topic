@@ -6,6 +6,7 @@ defmodule OneTopic.News.Subscriber do
 
   schema "subscribers" do
     field :email, :string
+    field :locale, :string, default: "en"
     field :confirmed_at, :utc_datetime
     field :confirmation_token, :string
     field :unsubscribe_token, :string
@@ -16,10 +17,11 @@ defmodule OneTopic.News.Subscriber do
   @doc false
   def changeset(subscriber, attrs) do
     subscriber
-    |> cast(attrs, [:email, :confirmed_at, :confirmation_token, :unsubscribe_token])
+    |> cast(attrs, [:email, :locale])
     |> update_change(:email, &normalize_email/1)
     |> validate_required([:email])
     |> validate_format(:email, @email_regex)
+    |> validate_inclusion(:locale, OneTopic.News.Topic.locales())
     |> unique_constraint(:email)
   end
 
