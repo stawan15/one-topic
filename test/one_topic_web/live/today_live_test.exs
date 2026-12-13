@@ -22,6 +22,16 @@ defmodule OneTopicWeb.TodayLiveTest do
     assert has_element?(view, "#listen-button")
   end
 
+  test "shows the Thai brief when Thai is selected", %{conn: conn} do
+    topic_fixture(%{title: "บรีฟภาษาไทย", locale: "th"})
+    conn = Plug.Test.init_test_session(conn, %{"locale" => "th"})
+
+    {:ok, _view, html} = live(conn, ~p"/")
+
+    assert html =~ "บรีฟภาษาไทย"
+    assert html =~ "บรีฟวันนี้"
+  end
+
   test "1 minute mode hides the long sections", %{conn: conn} do
     topic_fixture(%{
       glossary_terms: [

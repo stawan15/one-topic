@@ -4,15 +4,18 @@ defmodule OneTopicWeb.TodayLive do
   import OneTopicWeb.TopicComponents
 
   alias OneTopic.News
+  alias OneTopicWeb.Locale
 
   @impl true
-  def mount(_params, _session, socket) do
-    topic = News.get_today_topic()
+  def mount(_params, session, socket) do
+    locale = Locale.from_session(session)
+    topic = News.get_today_topic(locale)
     previous_topic = topic && News.get_previous_topic(topic)
 
     {:ok,
      socket
-     |> assign(:page_title, "Today's brief")
+     |> assign(:locale, locale)
+     |> assign(:page_title, t(locale, :today_title))
      |> assign(:page_description, topic && topic.summary)
      |> assign(:active, :today)
      |> assign(:topic, topic)
@@ -30,37 +33,63 @@ defmodule OneTopicWeb.TodayLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={@active}>
+    <Layouts.app flash={@flash} active={@active} locale={@locale}>
       <%= if @topic do %>
         <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-14">
           <div class="min-w-0">
+            <.link
+              navigate={~p"/news"}
+              class="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white/70 px-4 py-3 transition hover:border-accent/40 hover:bg-white lg:hidden"
+            >
+              <span>
+                <span class="block text-sm font-semibold text-ink">
+                  {t(@locale, :news_cta_title)}
+                </span>
+                <span class="mt-0.5 block text-xs leading-5 text-muted">
+                  {t(@locale, :news_cta_text)}
+                </span>
+              </span>
+              <.icon name="hero-newspaper" class="size-5 shrink-0 text-accent" />
+            </.link>
+
             <.brief topic={@topic} mode={@mode} previous_topic={@previous_topic} />
           </div>
 
           <aside class="hidden lg:block">
             <div class="sticky top-28 space-y-5 border-l border-line pl-5">
               <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
-                Today's brief
+                {t(@locale, :today_sidebar_label)}
               </p>
               <p class="text-sm leading-6 text-muted">
-                One topic. About 90 seconds. Then back to your day.
+                {t(@locale, :today_sidebar_text)}
               </p>
 
+              <.link
+                navigate={~p"/news"}
+                class="block rounded-2xl border border-accent/20 bg-accent-soft/60 p-4 transition hover:border-accent/50"
+              >
+                <p class="text-sm font-semibold text-ink">{t(@locale, :news_cta_title)}</p>
+                <p class="mt-1 text-sm leading-6 text-muted">{t(@locale, :news_cta_text)}</p>
+                <span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent">
+                  {t(@locale, :nav_news)} <.icon name="hero-arrow-right" class="size-3.5" />
+                </span>
+              </.link>
+
               <div class="rounded-2xl border border-line bg-white/55 p-4">
-                <p class="text-sm font-semibold text-ink">Want it in your inbox?</p>
+                <p class="text-sm font-semibold text-ink">{t(@locale, :inbox_title)}</p>
                 <p class="mt-1 text-sm leading-6 text-muted">
-                  A short email each morning. No feed, no noise.
+                  {t(@locale, :inbox_text)}
                 </p>
                 <.link
                   navigate={~p"/subscribe"}
                   class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent transition hover:text-ink"
                 >
-                  Subscribe <.icon name="hero-arrow-right" class="size-3.5" />
+                  {t(@locale, :nav_subscribe)} <.icon name="hero-arrow-right" class="size-3.5" />
                 </.link>
               </div>
 
               <p class="text-xs leading-5 text-muted">
-                Want the full story? The sources are at the bottom of every brief.
+                {t(@locale, :inbox_footnote)}
               </p>
             </div>
           </aside>
@@ -71,16 +100,16 @@ defmodule OneTopicWeb.TodayLive do
             One Topic
           </p>
           <h1 class="mt-4 font-serif text-4xl font-semibold tracking-tight text-ink">
-            No brief yet
+            {t(@locale, :no_brief_title)}
           </h1>
           <p class="mt-4 text-lg leading-8 text-muted">
-            The next topic is being prepared. Check back soon, or read a previous brief.
+            {t(@locale, :no_brief_text)}
           </p>
           <.link
             navigate={~p"/archive"}
             class="mt-6 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-accent"
           >
-            Browse the archive <.icon name="hero-arrow-right" class="size-4" />
+            {t(@locale, :browse_archive)} <.icon name="hero-arrow-right" class="size-4" />
           </.link>
         </div>
       <% end %>

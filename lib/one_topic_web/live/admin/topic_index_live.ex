@@ -3,11 +3,13 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
 
   alias OneTopic.News
   alias OneTopic.Newsletter
+  alias OneTopicWeb.Locale
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(_params, session, socket) do
     {:ok,
      socket
+     |> assign(:locale, Locale.from_session(session))
      |> assign(:page_title, "Admin · Topics")
      |> assign(:page_description, "Write, preview, and publish the daily brief.")
      |> assign(:active, :admin)
@@ -81,7 +83,7 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={@active}>
+    <Layouts.app flash={@flash} active={@active} locale={@locale}>
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">Admin</p>
@@ -135,6 +137,9 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
                   topic.status == :draft && "bg-amber-100 text-amber-800"
                 ]}>
                   {topic.status}
+                </span>
+                <span class="rounded-full bg-paper-deep px-2 py-0.5">
+                  {if topic.locale == "th", do: "ไทย", else: "EN"}
                 </span>
               </div>
               <p class="mt-2 font-serif text-2xl font-semibold leading-snug text-ink">
