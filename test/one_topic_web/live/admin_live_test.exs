@@ -109,4 +109,86 @@ defmodule OneTopicWeb.AdminLiveTest do
     assert html =~ "A candidate headline"
     assert html =~ "Short summary."
   end
+
+  test "admin AI generate brief shows helpful notice when OPENCODE_API_KEY is missing", %{
+    conn: conn
+  } do
+    source = source_fixture(%{name: "BBC World", locale: "en"})
+    _article = article_fixture(source, %{title: "Headline waiting for AI"})
+
+    {:ok, view, _html} = live(admin_conn(conn), ~p"/admin")
+
+    assert has_element?(view, "#ai-generate-brief-btn")
+
+    view
+    |> element("#ai-generate-brief-btn")
+    |> render_click()
+
+    html = render_async(view)
+    assert html =~ "OPENCODE_API_KEY"
+  end
+
+  test "admin can save, preserve, pick preset, and clear OpenCode Go AI settings", %{conn: conn} do
+    {:ok, view, _html} = live(admin_conn(conn), ~p"/admin/settings")
+
+    assert has_element?(view, "#ai-settings-status")
+    assert has_element?(view, "#ai-settings-form")
+    assert has_element?(view, "#test-ai-connection-btn")
+
+    # Click a preset model chip
+    view
+    |> element("#preset-model-glm-5\\.3")
+    |> render_click()
+
+    # Save API key + model
+    html =
+      view
+      |> form("#ai-settings-form",
+        ai_setting: %{
+          api_key: "sk-live-secret-key-4321",
+          base_url: "https://opencode.ai/inference/go/openai/v1",
+          model: "glm-5.3"
+        }
+      )
+      |> render_submit()
+
+    assert html =~ "Saved AI settings (glm-5.3)."
+    assert html =~ "sk-l••••4321"
+    # Never echo the plaintext API key back into the rendered DOM
+    refute html =~ "sk-live-secret-key-4321"
+
+    saved = News.get_ai_setting()
+    assert saved.api_key == "sk-live-secret-key-4321"
+    assert saved.model == "glm-5.3"
+
+    # Re-saving with blank api_key preserves the stored key
+    view
+    |> form("#ai-settings-form",
+      ai_setting: %{
+        api_key: "",
+        base_url: "https://opencode.ai/inference/go/openai/v1",
+        model: "deepseek-v4.1-flash"
+      }
+    )
+    |> render_submit()
+
+    updated = News.get_ai_setting()
+    assert updated.api_key == "sk-live-secret-key-4321"
+    assert updated.model == "deepseek-v4.1-flash"
+
+    # Checking clear_api_key removes the saved key from the database
+    view
+    |> form("#ai-settings-form",
+      ai_setting: %{
+        api_key: "",
+        clear_api_key: "true",
+        base_url: "https://opencode.ai/inference/go/openai/v1",
+        model: "deepseek-v4.1-flash"
+      }
+    )
+    |> render_submit()
+
+    cleared = News.get_ai_setting()
+    assert is_nil(cleared.api_key)
+  end
 end
