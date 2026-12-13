@@ -17,9 +17,9 @@ config :one_topic, OneTopic.Repo,
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
 config :one_topic, OneTopicWeb.Endpoint,
-  # Binding to loopback ipv4 address prevents access from other machines.
-  # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
-  http: [ip: {127, 0, 0, 1}],
+  # Bind on all interfaces so a phone on the same Wi-Fi can open the dev site.
+  # Use `ip: {127, 0, 0, 1}` again if you do not want LAN access.
+  http: [ip: {0, 0, 0, 0}],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
@@ -72,6 +72,9 @@ config :one_topic, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"
+
+# Keep the scheduled fetch log small. The dev server keeps debug SQL logs.
+config :logger, level: if(System.get_env("LOG_LEVEL") == "info", do: :info, else: :debug)
 
 # Set a higher stacktrace during development. Avoid configuring such
 # in production as building large stacktraces may be expensive.

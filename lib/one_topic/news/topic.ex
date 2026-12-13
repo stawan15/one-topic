@@ -2,8 +2,9 @@ defmodule OneTopic.News.Topic do
   use Ecto.Schema
   import Ecto.Changeset
 
-  @categories ~w(World Politics Technology Science Business Health Sports Culture About)
+  @categories ~w(World Politics Technology Cyber Science Business Health Sports Culture About)
   @levels ~w(A2 B1 B2)
+  @locales ~w(en th)
 
   schema "topics" do
     field :title, :string
@@ -19,6 +20,7 @@ defmodule OneTopic.News.Topic do
     field :source_name, :string
     field :source_url, :string
     field :published_on, :date
+    field :locale, :string, default: "en"
     field :status, Ecto.Enum, values: [:draft, :published], default: :draft
 
     has_many :glossary_terms, OneTopic.News.GlossaryTerm, on_delete: :delete_all
@@ -28,6 +30,7 @@ defmodule OneTopic.News.Topic do
 
   def categories, do: @categories
   def levels, do: @levels
+  def locales, do: @locales
 
   @doc false
   def changeset(topic, attrs) do
@@ -46,6 +49,7 @@ defmodule OneTopic.News.Topic do
       :source_name,
       :source_url,
       :published_on,
+      :locale,
       :status
     ])
     |> put_bullets_from_text()
@@ -57,6 +61,7 @@ defmodule OneTopic.News.Topic do
     |> validate_length(:why_matters, max: 3000)
     |> validate_inclusion(:category, @categories)
     |> validate_inclusion(:level, @levels)
+    |> validate_inclusion(:locale, @locales)
     |> validate_number(:read_seconds, greater_than: 0, less_than: 3600)
     |> validate_format(:source_url, ~r/^https?:\/\//,
       message: "must start with http:// or https://"
@@ -100,7 +105,7 @@ defmodule OneTopic.News.Topic do
     value
     |> to_string()
     |> String.downcase()
-    |> String.replace(~r/[^a-z0-9]+/u, "-")
+    |> String.replace(~r/[^\p{L}\p{M}\p{N}]+/u, "-")
     |> String.trim("-")
   end
 

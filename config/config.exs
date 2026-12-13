@@ -9,7 +9,8 @@ import Config
 
 config :one_topic,
   ecto_repos: [OneTopic.Repo],
-  generators: [timestamp_type: :utc_datetime]
+  generators: [timestamp_type: :utc_datetime],
+  news_images_async: true
 
 # Configure the endpoint
 config :one_topic, OneTopicWeb.Endpoint,
@@ -43,7 +44,7 @@ config :esbuild,
 
 # Configure tailwind (the version is required)
 config :tailwind,
-  version: "4.1.12",
+  version: "4.3.5",
   one_topic: [
     args: ~w(
       --input=assets/css/app.css

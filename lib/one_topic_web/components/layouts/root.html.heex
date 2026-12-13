@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang={assigns[:locale] || "en"} class="scroll-smooth">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,7 +9,7 @@
       name="description"
       content={
         assigns[:page_description] ||
-          "One important news story each day, in about 90 seconds. Simple English, no endless feed."
+          OneTopicWeb.Locale.t(assigns[:locale] || "en", :footer_tagline)
       }
     />
     <meta property="og:title" content={assigns[:page_title] || "One Topic"} />
@@ -22,6 +22,10 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="One Topic" />
+    <meta
+      property="og:locale"
+      content={if (assigns[:locale] || "en") == "th", do: "th_TH", else: "en_US"}
+    />
     <link rel="icon" href={~p"/images/favicon.svg"} type="image/svg+xml" />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>

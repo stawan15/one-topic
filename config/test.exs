@@ -23,6 +23,9 @@ config :one_topic, OneTopicWeb.Endpoint,
 # In test we don't send emails
 config :one_topic, OneTopic.Mailer, adapter: Swoosh.Adapters.Test
 
+# Do not fetch external og:image pages during tests.
+config :one_topic, news_images_async: false
+
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false
 

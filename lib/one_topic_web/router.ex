@@ -5,6 +5,7 @@ defmodule OneTopicWeb.Router do
     plug :accepts, ["html"]
     plug :fetch_session
     plug :fetch_live_flash
+    plug OneTopicWeb.Plugs.Locale
     plug :put_root_layout, html: {OneTopicWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
@@ -22,10 +23,13 @@ defmodule OneTopicWeb.Router do
     pipe_through :browser
 
     live "/", TodayLive, :index
+    live "/news", NewsLive, :index
+    live "/swipe", SwipeLive, :index
     live "/archive", ArchiveLive, :index
     live "/topics/:slug", TopicLive, :show
     live "/about", AboutLive, :index
     live "/subscribe", SubscribeLive, :index
+    get "/locale/:locale", LocaleController, :set
     get "/confirm/:token", SubscriberController, :confirm
     get "/unsubscribe/:token", SubscriberController, :unsubscribe
   end

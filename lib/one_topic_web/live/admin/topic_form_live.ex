@@ -3,13 +3,16 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
 
   alias OneTopic.News
   alias OneTopic.News.Topic
+  alias OneTopicWeb.Locale
 
   @impl true
-  def mount(_params, _session, socket) do
-    topic = new_topic()
+  def mount(_params, session, socket) do
+    locale = Locale.from_session(session)
+    topic = new_topic(locale)
 
     {:ok,
      socket
+     |> assign(:locale, locale)
      |> assign(:page_title, "Admin · New topic")
      |> assign(:page_description, "Write a new daily brief.")
      |> assign(:active, :admin)
@@ -19,7 +22,7 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    topic = load_topic(params)
+    topic = load_topic(params, socket.assigns.locale)
     title = if topic.id, do: "Admin · Edit topic", else: "Admin · New topic"
 
     {:noreply,
@@ -56,9 +59,9 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
     end
   end
 
-  defp load_topic(%{"id" => id}), do: News.get_topic!(id)
+  defp load_topic(%{"id" => id}, _locale), do: News.get_topic!(id)
 
-  defp load_topic(%{"article_id" => article_id}) do
+  defp load_topic(%{"article_id" => article_id}, locale) do
     article = News.get_article!(article_id)
 
     %Topic{
@@ -69,6 +72,7 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
       category: article.source.category,
       level: "B1",
       read_seconds: 90,
+      locale: Locale.normalize(article.source.locale || locale),
       source_name: article.source.name,
       source_url: article.url,
       published_on: Date.utc_today(),
@@ -76,13 +80,14 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
     }
   end
 
-  defp load_topic(_params), do: new_topic()
+  defp load_topic(_params, locale), do: new_topic(locale)
 
-  defp new_topic do
+  defp new_topic(locale) do
     %Topic{
       published_on: Date.utc_today(),
       read_seconds: 90,
       level: "B1",
+      locale: locale,
       status: :draft,
       bullets: []
     }
@@ -135,7 +140,7 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} active={@active}>
+    <Layouts.app flash={@flash} active={@active} locale={@locale}>
       <div class="mx-auto max-w-3xl">
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -225,6 +230,12 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
               type="select"
               label="English level"
               options={News.levels()}
+            />
+            <.input
+              field={@form[:locale]}
+              type="select"
+              label="Language"
+              options={[English: "en", Thai: "th"]}
             />
             <.input
               field={@form[:read_seconds]}
