@@ -44,6 +44,7 @@ defmodule OneTopicWeb.Locale do
   @translations %{
     "en" => %{
       nav_today: "Today",
+      nav_brief: "Brief",
       nav_news: "News",
       nav_archive: "Archive",
       nav_about: "About",
@@ -190,10 +191,30 @@ defmodule OneTopicWeb.Locale do
       swipe_left_hint: "Swipe left = next",
       swipe_right_hint: "Swipe right = back",
       swipe_tap_hint: "Tap to read",
-      swipe_progress: "Story %{current} of %{total}"
+      swipe_progress: "Story %{current} of %{total}",
+      latest_headlines: "Latest headlines",
+      swipe_all_news: "Swipe all headlines",
+      archive_index_label: "Index",
+      archive_all_categories: "All",
+      today_end_line: "That’s today. One topic is enough.",
+      subscribe_poster_heading: "One email. One story. 90 seconds.",
+      subscribe_confirmed_stamp: "SENT",
+      subscribe_already_stamp: "CONFIRMED",
+      about_human_promise: "A human publishes every brief.",
+      about_principles_label: "Three principles",
+      about_sources_index: "Sources we monitor",
+      source_stamp_label: "Source record",
+      edition_label: "Daily edition",
+      cyber_desk_label: "Cyber desk",
+      badge_no_ads: "No ads",
+      badge_90_sec: "90 sec",
+      newspaper_masthead_sub: "The Daily 90-Second Broadsheet",
+      newspaper_dispatch: "Morning Dispatch",
+      newspaper_clip_label: "Home Delivery Coupon"
     },
     "th" => %{
       nav_today: "วันนี้",
+      nav_brief: "บรีฟ",
       nav_news: "ข่าว",
       nav_archive: "คลังข่าว",
       nav_about: "เกี่ยวกับ",
@@ -329,7 +350,26 @@ defmodule OneTopicWeb.Locale do
       swipe_left_hint: "ปัดซ้าย = เรื่องถัดไป",
       swipe_right_hint: "ปัดขวา = ย้อนกลับ",
       swipe_tap_hint: "แตะเพื่ออ่าน",
-      swipe_progress: "เรื่องที่ %{current} จาก %{total}"
+      swipe_progress: "เรื่องที่ %{current} จาก %{total}",
+      latest_headlines: "ข่าวล่าสุด",
+      swipe_all_news: "ปัดอ่านข่าวทั้งหมด",
+      archive_index_label: "ดัชนี",
+      archive_all_categories: "ทั้งหมด",
+      today_end_line: "จบแล้ว เรื่องเดียวก็พอ",
+      subscribe_poster_heading: "หนึ่งอีเมล หนึ่งเรื่อง 90 วินาที",
+      subscribe_confirmed_stamp: "ส่งแล้ว",
+      subscribe_already_stamp: "ยืนยันแล้ว",
+      about_human_promise: "มนุษย์เป็นคนเผยแพร่ทุกบรีฟ",
+      about_principles_label: "หลักการ 3 ข้อ",
+      about_sources_index: "แหล่งข่าวที่เราติดตาม",
+      source_stamp_label: "บันทึกแหล่งข่าว",
+      edition_label: "ฉบับประจำวัน",
+      cyber_desk_label: "ข่าวไซเบอร์",
+      badge_no_ads: "ไร้โฆษณา",
+      badge_90_sec: "90 วินาที",
+      newspaper_masthead_sub: "หนังสือพิมพ์ฉบับย่อ อ่านจบใน 90 วินาที",
+      newspaper_dispatch: "ฉบับเช้าวันนี้",
+      newspaper_clip_label: "คูปองรับหนังสือพิมพ์รายวัน"
     }
   }
 
@@ -375,4 +415,34 @@ defmodule OneTopicWeb.Locale do
 
   def language_label("th"), do: "ไทย"
   def language_label(_locale), do: "EN"
+
+  @category_dots %{
+    "World" => "#FF5A3C",
+    "Politics" => "#8B949E",
+    "Technology" => "#5B8DEF",
+    "Cyber" => "#27C48B",
+    "Science" => "#2BA4AE",
+    "Business" => "#E2A644",
+    "Health" => "#E85D88",
+    "Sports" => "#46B362",
+    "Culture" => "#9B7BF7",
+    "About" => "#8E877B"
+  }
+
+  def category_dot_color(category), do: Map.get(@category_dots, category, "#6E675B")
+
+  @category_art %{
+    "World" => "/images/art/cat-world.jpg",
+    "Politics" => "/images/art/cat-world.jpg",
+    "Technology" => "/images/art/cat-tech.jpg",
+    "Cyber" => "/images/art/cat-cyber.jpg",
+    "Science" => "/images/art/cat-tech.jpg",
+    "Business" => "/images/art/editor-desk.jpg",
+    "Health" => "/images/art/cat-culture.jpg",
+    "Sports" => "/images/art/cat-culture.jpg",
+    "Culture" => "/images/art/cat-culture.jpg",
+    "About" => "/images/art/editor-desk.jpg"
+  }
+
+  def category_art(category), do: Map.get(@category_art, category, "/images/art/editor-desk.jpg")
 end

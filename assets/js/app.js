@@ -26,15 +26,61 @@ import {hooks as colocatedHooks} from "phoenix-colocated/one_topic"
 import topbar from "../vendor/topbar"
 import SwipeDeck from "./swipe_deck"
 
+// Night Wire (dark) is the default; persist any Light / Dark choice in localStorage.
+const THEME_KEY = "one_topic_theme"
+
+function applyTheme(theme) {
+  const resolved = theme === "light" ? "light" : "dark"
+  document.documentElement.setAttribute("data-theme", resolved)
+  const meta = document.querySelector("meta[name='theme-color']")
+  if (meta) meta.setAttribute("content", resolved === "light" ? "#F5EFE3" : "#0B0D0C")
+  return resolved
+}
+
+try {
+  applyTheme(localStorage.getItem(THEME_KEY) || "dark")
+} catch (_e) {
+  applyTheme("dark")
+}
+
+const ThemeToggle = {
+  mounted() {
+    this.sync = () => {
+      const current = document.documentElement.getAttribute("data-theme") || "dark"
+      this.el.setAttribute("aria-pressed", String(current === "light"))
+    }
+    this.sync()
+
+    this.onClick = () => {
+      const current = document.documentElement.getAttribute("data-theme") || "dark"
+      const next = current === "dark" ? "light" : "dark"
+      applyTheme(next)
+      try {
+        localStorage.setItem(THEME_KEY, next)
+      } catch (_e) {
+        // Ignore storage restrictions
+      }
+      this.sync()
+    }
+    this.el.addEventListener("click", this.onClick)
+  },
+  updated() {
+    this.sync?.()
+  },
+  destroyed() {
+    this.el.removeEventListener("click", this.onClick)
+  }
+}
+
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, SwipeDeck},
+  hooks: {...colocatedHooks, SwipeDeck, ThemeToggle},
 })
 
 // Show progress bar on live navigation and form submits
-topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
+topbar.config({barColors: {0: "#FF5A3C"}, shadowColor: "rgba(0, 0, 0, 0.35)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
