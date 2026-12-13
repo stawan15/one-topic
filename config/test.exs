@@ -23,8 +23,10 @@ config :one_topic, OneTopicWeb.Endpoint,
 # In test we don't send emails
 config :one_topic, OneTopic.Mailer, adapter: Swoosh.Adapters.Test
 
-# Do not fetch external og:image pages during tests.
-config :one_topic, news_images_async: false
+# Do not fetch external og:image pages or run background autopilot during tests.
+config :one_topic,
+  news_images_async: false,
+  autopilot_enabled: false
 
 # Disable live OpenCode API key in tests unless explicitly configured per-test.
 config :one_topic, :ai_brief,

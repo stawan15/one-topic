@@ -2,13 +2,17 @@ defmodule OneTopicWeb.Admin.SettingsLive do
   use OneTopicWeb, :live_view
 
   alias OneTopic.News
-  alias OneTopic.News.{AISetting, BriefGenerator}
+  alias OneTopic.News.{AISetting, Autopilot, BriefGenerator}
   alias OneTopicWeb.Locale
 
   @impl true
   def mount(_params, session, socket) do
     locale = Locale.from_session(session)
     setting = News.get_ai_setting()
+
+    if connected?(socket) do
+      Phoenix.PubSub.subscribe(OneTopic.PubSub, Autopilot.pubsub_topic())
+    end
 
     {:ok,
      socket
@@ -18,6 +22,7 @@ defmodule OneTopicWeb.Admin.SettingsLive do
      |> assign(:active, :admin)
      |> assign(:presets, AISetting.preset_models())
      |> assign(:testing, false)
+     |> assign(:autopilot, Autopilot.status())
      |> assign_setting_state(setting)}
   end
 
@@ -37,7 +42,8 @@ defmodule OneTopicWeb.Admin.SettingsLive do
         Phoenix.HTML.Form.input_value(socket.assigns.form, :base_url) ||
           socket.assigns.setting.base_url,
       "model" => model,
-      "api_key" => Phoenix.HTML.Form.input_value(socket.assigns.form, :api_key) || ""
+      "api_key" => Phoenix.HTML.Form.input_value(socket.assigns.form, :api_key) || "",
+      "auto_publish" => Phoenix.HTML.Form.input_value(socket.assigns.form, :auto_publish)
     }
 
     changeset = News.change_ai_setting(socket.assigns.setting, params)
@@ -48,14 +54,42 @@ defmodule OneTopicWeb.Admin.SettingsLive do
   def handle_event("save", %{"ai_setting" => params}, socket) do
     case News.save_ai_setting(params) do
       {:ok, setting} ->
+        flash_msg =
+          if Autopilot.active?() do
+            Autopilot.run_now()
+
+            "Saved AI settings (#{setting.model}). Autopilot is preparing today's brief automatically."
+          else
+            "Saved AI settings (#{setting.model})."
+          end
+
         {:noreply,
          socket
          |> assign_setting_state(setting)
-         |> put_flash(:info, "Saved AI settings (#{setting.model}).")}
+         |> assign(:autopilot, Autopilot.status())
+         |> put_flash(:info, flash_msg)}
 
       {:error, changeset} ->
         scrubbed = %{changeset | data: scrub_setting(changeset.data)}
         {:noreply, assign(socket, :form, to_form(scrubbed, action: :update))}
+    end
+  end
+
+  def handle_event("run_autopilot", _params, socket) do
+    if Autopilot.active?() do
+      Autopilot.run_now()
+
+      {:noreply,
+       socket
+       |> assign(:autopilot, %{socket.assigns.autopilot | running?: true, last_error: nil})
+       |> put_flash(:info, "Autopilot started — checking fresh headlines and today's brief.")}
+    else
+      {:noreply,
+       put_flash(
+         socket,
+         :error,
+         "Save an API key and keep Autopilot enabled before running."
+       )}
     end
   end
 
@@ -64,6 +98,18 @@ defmodule OneTopicWeb.Admin.SettingsLive do
      socket
      |> assign(:testing, true)
      |> start_async(:test_connection, fn -> BriefGenerator.test_connection() end)}
+  end
+
+  @impl true
+  def handle_info({:autopilot_status, _status}, socket) do
+    {:noreply, assign(socket, :autopilot, Autopilot.status())}
+  end
+
+  def handle_info({:brief_published, topic}, socket) do
+    {:noreply,
+     socket
+     |> assign(:autopilot, Autopilot.status())
+     |> put_flash(:info, "Autopilot published (#{String.upcase(topic.locale)}): #{topic.title}")}
   end
 
   @impl true
@@ -182,19 +228,69 @@ defmodule OneTopicWeb.Admin.SettingsLive do
             </div>
           </div>
 
-          <button
-            id="test-ai-connection-btn"
-            type="button"
-            phx-click="test_connection"
-            disabled={@testing}
-            class="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-line bg-paper px-4 text-xs font-semibold text-ink transition hover:border-ink disabled:opacity-60"
-          >
-            <.icon
-              name={if @testing, do: "hero-arrow-path", else: "hero-signal"}
-              class={["size-4", @testing && "animate-spin"]}
-            />
-            {if @testing, do: "Testing...", else: "Test connection"}
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="test-ai-connection-btn"
+              type="button"
+              phx-click="test_connection"
+              disabled={@testing}
+              class="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-line bg-paper px-4 text-xs font-semibold text-ink transition hover:border-ink disabled:opacity-60"
+            >
+              <.icon
+                name={if @testing, do: "hero-arrow-path", else: "hero-signal"}
+                class={["size-4", @testing && "animate-spin"]}
+              />
+              {if @testing, do: "Testing...", else: "Test connection"}
+            </button>
+            <button
+              id="run-autopilot-btn"
+              type="button"
+              phx-click="run_autopilot"
+              disabled={@autopilot.running? or not (@status.configured? and @status.auto_publish?)}
+              class="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-line bg-paper px-4 text-xs font-semibold text-ink transition hover:border-ink disabled:opacity-50"
+            >
+              <.icon
+                name={if @autopilot.running?, do: "hero-arrow-path", else: "hero-bolt"}
+                class={["size-4", @autopilot.running? && "animate-spin"]}
+              />
+              {if @autopilot.running?, do: "Running...", else: "Run autopilot now"}
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="autopilot-status"
+          class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface/70 px-5 py-3 text-xs text-ink-soft"
+        >
+          <div class="flex items-center gap-2.5">
+            <span
+              class={[
+                "size-2 shrink-0 rounded-full",
+                cond do
+                  @autopilot.running? -> "animate-pulse bg-mint"
+                  @status.configured? and @status.auto_publish? -> "bg-mint"
+                  true -> "bg-muted"
+                end
+              ]}
+              aria-hidden="true"
+            >
+            </span>
+            <span>
+              <%= cond do %>
+                <% @autopilot.running? -> %>
+                  Autopilot is fetching headlines & publishing today's brief...
+                <% @status.configured? and @status.auto_publish? -> %>
+                  Autopilot active — refreshes RSS & auto-publishes today's TH + EN brief every day.
+                <% not @status.auto_publish? -> %>
+                  Autopilot paused — briefs must be drafted and published manually.
+                <% true -> %>
+                  Autopilot ready — save an API key below to enable hands-free daily briefs.
+              <% end %>
+            </span>
+          </div>
+          <span :if={@autopilot.last_error} class="mono-num text-signal-deep">
+            Last error: {inspect(@autopilot.last_error)}
+          </span>
         </div>
 
         <.form
@@ -255,6 +351,14 @@ defmodule OneTopicWeb.Admin.SettingsLive do
                 {model_id}
               </button>
             </div>
+          </div>
+
+          <div class="mb-5 rounded-2xl border border-line bg-paper/60 px-4 py-3">
+            <.input
+              field={@form[:auto_publish]}
+              type="checkbox"
+              label="Autopilot: automatically fetch news and publish today's Thai + English brief every day (no manual approval needed)"
+            />
           </div>
 
           <p class="text-xs leading-5 text-muted">
