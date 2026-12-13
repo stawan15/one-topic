@@ -37,6 +37,7 @@ defmodule OneTopicWeb.Router do
     live_session :admin, on_mount: [{OneTopicWeb.AdminAuth, :default}] do
       live "/", TopicIndexLive, :index
       live "/candidates", CandidateLive, :index
+      live "/settings", SettingsLive, :index
       live "/topics/new", TopicFormLive, :new
       live "/topics/:id/edit", TopicFormLive, :edit
     end

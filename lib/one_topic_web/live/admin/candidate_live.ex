@@ -2,7 +2,7 @@ defmodule OneTopicWeb.Admin.CandidateLive do
   use OneTopicWeb, :live_view
 
   alias OneTopic.News
-  alias OneTopic.News.Fetcher
+  alias OneTopic.News.{BriefGenerator, Fetcher}
   alias OneTopicWeb.Locale
 
   @impl true
@@ -17,6 +17,8 @@ defmodule OneTopicWeb.Admin.CandidateLive do
      |> assign(:page_description, "Recent headlines from the RSS sources.")
      |> assign(:active, :admin)
      |> assign(:source_count, source_count)
+     |> assign(:ai_drafting_article, nil)
+     |> assign(:ai_model, BriefGenerator.model())
      |> stream(:articles, News.list_candidate_articles(locale))}
   end
 
@@ -53,6 +55,67 @@ defmodule OneTopicWeb.Admin.CandidateLive do
     end
   end
 
+  def handle_event("ai_draft", %{"id" => id}, socket) do
+    article = News.get_article!(id)
+    locale = socket.assigns.locale
+
+    {:noreply,
+     socket
+     |> assign(:ai_drafting_article, article)
+     |> stream_insert(:articles, article)
+     |> start_async(:ai_draft, fn ->
+       BriefGenerator.create_from_article(article, locale: locale)
+     end)}
+  end
+
+  @impl true
+  def handle_async(:ai_draft, {:ok, {:ok, topic}}, socket) do
+    {:noreply,
+     socket
+     |> assign(:ai_drafting_article, nil)
+     |> put_flash(
+       :info,
+       "AI drafted with #{socket.assigns.ai_model}. Review and publish when ready."
+     )
+     |> push_navigate(to: ~p"/admin/topics/#{topic.id}/edit")}
+  end
+
+  def handle_async(:ai_draft, {:ok, {:error, :missing_api_key}}, socket) do
+    {:noreply,
+     socket
+     |> clear_ai_drafting()
+     |> put_flash(
+       :error,
+       "No OpenCode Go API key configured yet. Add it in Admin → AI settings (or set OPENCODE_API_KEY)."
+     )}
+  end
+
+  def handle_async(:ai_draft, {:ok, {:error, reason}}, socket) do
+    {:noreply,
+     socket
+     |> clear_ai_drafting()
+     |> put_flash(:error, "AI draft failed: #{inspect(reason)}")}
+  end
+
+  def handle_async(:ai_draft, {:exit, reason}, socket) do
+    {:noreply,
+     socket
+     |> clear_ai_drafting()
+     |> put_flash(:error, "AI draft failed: #{inspect(reason)}")}
+  end
+
+  defp clear_ai_drafting(socket) do
+    case socket.assigns.ai_drafting_article do
+      nil ->
+        socket
+
+      article ->
+        socket
+        |> assign(:ai_drafting_article, nil)
+        |> stream_insert(:articles, article)
+    end
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -72,9 +135,15 @@ defmodule OneTopicWeb.Admin.CandidateLive do
         <div class="flex flex-wrap gap-2">
           <.link
             navigate={~p"/admin"}
-            class="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-white"
+            class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-paper-deep"
           >
             <.icon name="hero-arrow-left" class="size-4" /> Topics
+          </.link>
+          <.link
+            navigate={~p"/admin/settings"}
+            class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-paper-deep"
+          >
+            <.icon name="hero-cog-6-tooth" class="size-4" /> AI settings
           </.link>
           <button
             type="button"
@@ -91,7 +160,7 @@ defmodule OneTopicWeb.Admin.CandidateLive do
         <div
           :for={{id, article} <- @streams.articles}
           id={id}
-          class="rounded-3xl border border-line bg-white/55 p-5 sm:p-6"
+          class="rounded-3xl border border-line bg-surface p-5 sm:p-6"
         >
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
             <span class="text-accent">{article.source.name}</span>
@@ -110,6 +179,29 @@ defmodule OneTopicWeb.Admin.CandidateLive do
           </p>
 
           <div class="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              phx-click="ai_draft"
+              phx-value-id={article.id}
+              disabled={@ai_drafting_article && @ai_drafting_article.id == article.id}
+              title={"OpenCode Go · #{@ai_model}"}
+              class="inline-flex items-center gap-1.5 rounded-full bg-signal px-4 py-2 text-xs font-semibold text-on-signal transition hover:opacity-90 disabled:opacity-60"
+            >
+              <.icon
+                name={
+                  if @ai_drafting_article && @ai_drafting_article.id == article.id,
+                    do: "hero-arrow-path",
+                    else: "hero-sparkles"
+                }
+                class={[
+                  "size-3.5",
+                  @ai_drafting_article && @ai_drafting_article.id == article.id && "animate-spin"
+                ]}
+              />
+              {if @ai_drafting_article && @ai_drafting_article.id == article.id,
+                do: "Drafting...",
+                else: "AI draft"}
+            </button>
             <.link
               navigate={~p"/admin/topics/new?#{[article_id: article.id]}"}
               class="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-paper transition hover:bg-accent"
@@ -120,7 +212,7 @@ defmodule OneTopicWeb.Admin.CandidateLive do
               href={article.url}
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent/40 hover:bg-white"
+              class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent/40 hover:bg-paper-deep"
             >
               Open original <.icon name="hero-arrow-up-right" class="size-3.5" />
             </a>
