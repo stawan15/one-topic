@@ -110,30 +110,53 @@ if config_env() == :prod do
   # want to use a different value for prod and you most likely don't want
   # to check this value into version control, so we use an environment
   # variable instead.
-  secret_key_base =
+  raw_secret_key_base =
     System.get_env("SECRET_KEY_BASE") ||
       raise """
       environment variable SECRET_KEY_BASE is missing.
       You can generate one by calling: mix phx.gen.secret
       """
 
+  # Render Blueprint `generateValue: true` creates a 256-bit (44-char) base64 secret,
+  # while Plug.Session requires >= 64 bytes. Deterministically stretch shorter secrets
+  # with SHA-512 (86 base64 chars) so Render-generated values work securely out of the box.
+  secret_key_base =
+    if byte_size(raw_secret_key_base) >= 64 do
+      raw_secret_key_base
+    else
+      :crypto.hash(:sha512, raw_secret_key_base) |> Base.encode64(padding: false)
+    end
+
   host =
     System.get_env("PHX_HOST") ||
       System.get_env("RENDER_EXTERNAL_HOSTNAME") ||
       "example.com"
 
+  check_origin_hosts =
+    [
+      System.get_env("PHX_HOST"),
+      System.get_env("RENDER_EXTERNAL_HOSTNAME")
+    ]
+    |> Enum.filter(&(is_binary(&1) and &1 != ""))
+    |> Enum.uniq()
+    |> Enum.map(&"https://#{&1}")
+
   config :one_topic, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
-  config :one_topic, OneTopicWeb.Endpoint,
-    url: [host: host, port: 443, scheme: "https"],
-    http: [
-      # Enable IPv6 and bind on all interfaces.
-      # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
-      # See the documentation on https://hexdocs.pm/bandit/Bandit.html#t:options/0
-      # for details about using IPv6 vs IPv4 and loopback vs public addresses.
-      ip: {0, 0, 0, 0, 0, 0, 0, 0}
-    ],
-    secret_key_base: secret_key_base
+  endpoint_opts =
+    [
+      url: [host: host, port: 443, scheme: "https"],
+      http: [
+        # Enable IPv6 and bind on all interfaces.
+        # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
+        # See the documentation on https://hexdocs.pm/bandit/Bandit.html#t:options/0
+        # for details about using IPv6 vs IPv4 and loopback vs public addresses.
+        ip: {0, 0, 0, 0, 0, 0, 0, 0}
+      ],
+      secret_key_base: secret_key_base
+    ] ++ if(check_origin_hosts != [], do: [check_origin: check_origin_hosts], else: [])
+
+  config :one_topic, OneTopicWeb.Endpoint, endpoint_opts
 
   # ## SSL Support
   #
