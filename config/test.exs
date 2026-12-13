@@ -26,6 +26,12 @@ config :one_topic, OneTopic.Mailer, adapter: Swoosh.Adapters.Test
 # Do not fetch external og:image pages during tests.
 config :one_topic, news_images_async: false
 
+# Disable live OpenCode API key in tests unless explicitly configured per-test.
+config :one_topic, :ai_brief,
+  api_key: nil,
+  base_url: "https://opencode.ai/inference/go/openai/v1",
+  model: "deepseek-v4.1-flash"
+
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false
 

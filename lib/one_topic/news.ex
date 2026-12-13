@@ -6,7 +6,7 @@ defmodule OneTopic.News do
   import Ecto.Query, warn: false
 
   alias OneTopic.Repo
-  alias OneTopic.News.{Article, Delivery, GlossaryTerm, Source, Subscriber, Topic}
+  alias OneTopic.News.{AISetting, Article, Delivery, GlossaryTerm, Source, Subscriber, Topic}
 
   def categories, do: Topic.categories()
   def levels, do: Topic.levels()
@@ -298,6 +298,37 @@ defmodule OneTopic.News do
     %Delivery{subscriber_id: subscriber_id, topic_id: topic_id}
     |> Delivery.changeset(%{sent_at: now()})
     |> Repo.insert()
+  end
+
+  ## AI Settings
+
+  def get_ai_setting do
+    case Repo.get_by(AISetting, key: "default") do
+      nil ->
+        ai_env = Application.get_env(:one_topic, :ai_brief, [])
+
+        %AISetting{
+          key: "default",
+          base_url: Keyword.get(ai_env, :base_url) || AISetting.default_base_url(),
+          model: Keyword.get(ai_env, :model) || AISetting.default_model()
+        }
+
+      setting ->
+        setting
+    end
+  end
+
+  def change_ai_setting(%AISetting{} = setting, attrs \\ %{}) do
+    AISetting.changeset(setting, attrs)
+  end
+
+  def save_ai_setting(attrs) do
+    setting = get_ai_setting()
+
+    setting
+    |> AISetting.changeset(attrs)
+    |> Ecto.Changeset.put_change(:key, "default")
+    |> Repo.insert_or_update()
   end
 
   defp normalize_email(email) do

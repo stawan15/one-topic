@@ -2,6 +2,7 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
   use OneTopicWeb, :live_view
 
   alias OneTopic.News
+  alias OneTopic.News.BriefGenerator
   alias OneTopic.Newsletter
   alias OneTopicWeb.Locale
 
@@ -13,6 +14,8 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
      |> assign(:page_title, "Admin · Topics")
      |> assign(:page_description, "Write, preview, and publish the daily brief.")
      |> assign(:active, :admin)
+     |> assign(:ai_generating, false)
+     |> assign(:ai_model, BriefGenerator.model())
      |> stream(:topics, News.list_topics())}
   end
 
@@ -80,6 +83,55 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
     end
   end
 
+  def handle_event("ai_generate", _params, socket) do
+    locale = socket.assigns.locale
+
+    {:noreply,
+     socket
+     |> assign(:ai_generating, true)
+     |> start_async(:ai_generate, fn -> BriefGenerator.pick_and_generate(locale) end)}
+  end
+
+  @impl true
+  def handle_async(:ai_generate, {:ok, {:ok, topic}}, socket) do
+    {:noreply,
+     socket
+     |> assign(:ai_generating, false)
+     |> stream_insert(:topics, topic, at: 0)
+     |> put_flash(:info, "AI drafted (#{socket.assigns.ai_model}): #{topic.title}")}
+  end
+
+  def handle_async(:ai_generate, {:ok, {:error, :missing_api_key}}, socket) do
+    {:noreply,
+     socket
+     |> assign(:ai_generating, false)
+     |> put_flash(
+       :error,
+       "No OpenCode Go API key configured yet. Add it in Admin → AI settings (or set OPENCODE_API_KEY)."
+     )}
+  end
+
+  def handle_async(:ai_generate, {:ok, {:error, :no_articles}}, socket) do
+    {:noreply,
+     socket
+     |> assign(:ai_generating, false)
+     |> put_flash(:error, "No recent headlines yet. Fetch latest news in Candidates first.")}
+  end
+
+  def handle_async(:ai_generate, {:ok, {:error, reason}}, socket) do
+    {:noreply,
+     socket
+     |> assign(:ai_generating, false)
+     |> put_flash(:error, "AI generation failed: #{inspect(reason)}")}
+  end
+
+  def handle_async(:ai_generate, {:exit, reason}, socket) do
+    {:noreply,
+     socket
+     |> assign(:ai_generating, false)
+     |> put_flash(:error, "AI generation failed: #{inspect(reason)}")}
+  end
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -93,17 +145,37 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button
+            id="ai-generate-brief-btn"
+            type="button"
+            phx-click="ai_generate"
+            disabled={@ai_generating}
+            title={"OpenCode Go · #{@ai_model}"}
+            class="inline-flex items-center gap-2 rounded-full border border-card-strong bg-signal px-4 py-2.5 text-sm font-semibold text-on-signal transition hover:opacity-90 disabled:opacity-60"
+          >
+            <.icon
+              name={if @ai_generating, do: "hero-arrow-path", else: "hero-sparkles"}
+              class={["size-4", @ai_generating && "animate-spin"]}
+            />
+            {if @ai_generating, do: "Drafting...", else: "AI generate brief"}
+          </button>
           <.link
             navigate={~p"/admin/candidates"}
-            class="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-white"
+            class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-paper-deep"
           >
             <.icon name="hero-newspaper" class="size-4" /> Candidates
+          </.link>
+          <.link
+            navigate={~p"/admin/settings"}
+            class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-paper-deep"
+          >
+            <.icon name="hero-cog-6-tooth" class="size-4" /> AI settings
           </.link>
           <button
             type="button"
             phx-click="send_daily"
             data-confirm="Send today's brief to every confirmed subscriber?"
-            class="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-white"
+            class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-paper-deep"
           >
             <.icon name="hero-paper-airplane" class="size-4" /> Send email
           </button>
@@ -120,7 +192,7 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
         <div
           :for={{id, topic} <- @streams.topics}
           id={id}
-          class="rounded-3xl border border-line bg-white/55 p-5 sm:p-6"
+          class="rounded-3xl border border-line bg-surface p-5 sm:p-6"
         >
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
@@ -152,13 +224,13 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
               <.link
                 :if={topic.status == :published}
                 navigate={~p"/topics/#{topic.slug}"}
-                class="rounded-full border border-line bg-white/70 px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-accent/40 hover:bg-white"
+                class="rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-accent/40 hover:bg-paper-deep"
               >
                 View
               </.link>
               <.link
                 navigate={~p"/admin/topics/#{topic.id}/edit"}
-                class="rounded-full border border-line bg-white/70 px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-accent/40 hover:bg-white"
+                class="rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-accent/40 hover:bg-paper-deep"
               >
                 Edit
               </.link>
@@ -176,7 +248,7 @@ defmodule OneTopicWeb.Admin.TopicIndexLive do
                 type="button"
                 phx-click="unpublish"
                 phx-value-id={topic.id}
-                class="rounded-full border border-line bg-white/70 px-3.5 py-2 text-xs font-semibold text-muted transition hover:border-amber-300 hover:text-ink"
+                class="rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-muted transition hover:border-amber-300 hover:text-ink"
               >
                 Unpublish
               </button>

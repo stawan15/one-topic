@@ -40,6 +40,12 @@ config :one_topic, :admin_auth,
 
 config :one_topic, :mail_from, System.get_env("MAIL_FROM", "hello@one-topic.example")
 
+config :one_topic, :ai_brief,
+  api_key: System.get_env("OPENCODE_API_KEY") || System.get_env("OPENCODE_GO_API_KEY"),
+  base_url: System.get_env("OPENCODE_BASE_URL", "https://opencode.ai/inference/go/openai/v1"),
+  model: System.get_env("OPENCODE_MODEL", "deepseek-v4.1-flash"),
+  receive_timeout: 60_000
+
 if config_env() == :prod do
   database_url =
     System.get_env("DATABASE_URL") ||
