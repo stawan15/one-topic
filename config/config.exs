@@ -60,6 +60,10 @@ config :logger, :default_formatter,
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# Colocated hooks do not import from assets/node_modules in this app.
+# This keeps Windows happy, where creating the symlink can fail.
+config :phoenix_live_view, :colocated_js, disable_symlink_warning: true
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

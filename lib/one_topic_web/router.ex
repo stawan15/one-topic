@@ -10,6 +10,10 @@ defmodule OneTopicWeb.Router do
     plug :put_secure_browser_headers
   end
 
+  pipeline :admin_auth do
+    plug OneTopicWeb.AdminAuth
+  end
+
   pipeline :api do
     plug :accepts, ["json"]
   end
@@ -17,21 +21,28 @@ defmodule OneTopicWeb.Router do
   scope "/", OneTopicWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", TodayLive, :index
+    live "/archive", ArchiveLive, :index
+    live "/topics/:slug", TopicLive, :show
+    live "/about", AboutLive, :index
+    live "/subscribe", SubscribeLive, :index
+    get "/confirm/:token", SubscriberController, :confirm
+    get "/unsubscribe/:token", SubscriberController, :unsubscribe
   end
 
-  # Other scopes may use custom stacks.
-  # scope "/api", OneTopicWeb do
-  #   pipe_through :api
-  # end
+  scope "/admin", OneTopicWeb.Admin do
+    pipe_through [:browser, :admin_auth]
+
+    live_session :admin, on_mount: [{OneTopicWeb.AdminAuth, :default}] do
+      live "/", TopicIndexLive, :index
+      live "/candidates", CandidateLive, :index
+      live "/topics/new", TopicFormLive, :new
+      live "/topics/:id/edit", TopicFormLive, :edit
+    end
+  end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:one_topic, :dev_routes) do
-    # If you want to use the LiveDashboard in production, you should put
-    # it behind authentication and allow only admins to access it.
-    # If your application does not have an admins-only section yet,
-    # you can use Plug.BasicAuth to set up some basic authentication
-    # as long as you are also using SSL (which you should anyway).
     import Phoenix.LiveDashboard.Router
 
     scope "/dev" do

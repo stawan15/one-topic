@@ -23,6 +23,23 @@ end
 config :one_topic, OneTopicWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+admin_password =
+  System.get_env("ADMIN_PASSWORD") ||
+    if config_env() == :prod do
+      raise """
+      environment variable ADMIN_PASSWORD is missing.
+      Set a strong password for the /admin area.
+      """
+    else
+      "admin"
+    end
+
+config :one_topic, :admin_auth,
+  username: System.get_env("ADMIN_USER", "admin"),
+  password: admin_password
+
+config :one_topic, :mail_from, System.get_env("MAIL_FROM", "hello@one-topic.example")
+
 if config_env() == :prod do
   database_url =
     System.get_env("DATABASE_URL") ||
@@ -117,4 +134,17 @@ if config_env() == :prod do
   #     config :swoosh, :api_client, Swoosh.ApiClient.Req
   #
   # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
+
+  # Send email over HTTP with Resend in production.
+  config :swoosh, api_client: Swoosh.ApiClient.Req
+
+  case System.get_env("RESEND_API_KEY") do
+    nil ->
+      IO.warn("RESEND_API_KEY is not set: confirmation and daily emails will not be delivered")
+
+    api_key ->
+      config :one_topic, OneTopic.Mailer,
+        adapter: Swoosh.Adapters.Resend,
+        api_key: api_key
+  end
 end

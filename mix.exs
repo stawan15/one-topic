@@ -21,7 +21,7 @@ defmodule OneTopic.MixProject do
   def application do
     [
       mod: {OneTopic.Application, []},
-      extra_applications: [:logger, :runtime_tools]
+      extra_applications: [:logger, :runtime_tools, :xmerl]
     ]
   end
 
@@ -59,6 +59,7 @@ defmodule OneTopic.MixProject do
        compile: false,
        depth: 1},
       {:swoosh, "~> 1.16"},
+      {:sweet_xml, "~> 0.7.5"},
       {:req, "~> 0.5"},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
