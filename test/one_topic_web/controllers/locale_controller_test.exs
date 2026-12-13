@@ -24,6 +24,6 @@ defmodule OneTopicWeb.LocaleControllerTest do
       |> put_req_header("accept-language", "th-TH,th;q=0.9,en;q=0.8")
       |> get(~p"/")
 
-    assert html_response(conn, 200) =~ "บรีฟวันนี้"
+    assert html_response(conn, 200) =~ "เกิดอะไรขึ้นตอนนี้"
   end
 end

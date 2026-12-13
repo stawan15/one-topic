@@ -1,107 +1,343 @@
-/* See the Tailwind configuration guide for advanced usage
-   https://tailwindcss.com/docs/configuration */
+/* One Topic — Night Wire (Default Dark) + Signal Print (Light Broadsheet)
+   Toggleable via html[data-theme="dark" | "light"].
+   High-readability Thai (Sarabun + Noto Sans Thai) & English (Newsreader + Inter). */
 
 @import "tailwindcss" source(none);
+@import "./fonts.css";
 @source "../css";
 @source "../js";
 @source "../../lib/one_topic_web";
 
-/* A Tailwind plugin that makes "hero-#{ICON}" classes available.
-   The heroicons installation itself is managed by your mix.exs */
 @plugin "../vendor/heroicons";
 
 @theme {
-  --color-paper: #faf7f2;
-  --color-paper-deep: #f1ebe0;
-  --color-ink: #1e1b16;
-  --color-muted: #6f685d;
-  --color-line: #e5ddd0;
-  --color-accent: #c2410c;
-  --color-accent-soft: #fbe8dc;
-  --color-sage: #3f5c4f;
+  /* Default theme: Night Wire (matte dark cyber newsroom) */
+  --color-paper: #0B0D0C;
+  --color-paper-deep: #151A16;
+  --color-surface: #181E1A;
+  --color-ink: #F2EDE2;
+  --color-ink-soft: #D6D0C4;
+  --color-muted: #9D9689;
+  --color-line: #2A312B;
+  --color-signal: #FF5A3C;
+  --color-signal-deep: #FF7A61;
+  --color-on-signal: #0B0D0C;
+  --color-mint: #A8F0C6;
+  --color-mint-ink: #082B1C;
+  --color-saffron: #F5B84B;
+  --color-sage: #5E8774;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", "Thonburi", sans-serif;
-  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", "Noto Serif Thai", "Thonburi", serif;
+  /* Compatibility aliases (used by admin templates) */
+  --color-accent: #FF5A3C;
+  --color-accent-soft: #281A16;
+
+  /* High-readability bilingual newspaper typography:
+     - English display: Newsreader (latin unicode-range)
+     - Thai display: Noto Sans Thai (clean, open, easy to scan)
+     - English body/UI: Inter (latin unicode-range)
+     - Thai body/UI: Sarabun (classic looped Thai newspaper font)
+     - Metadata / counts: IBM Plex Mono */
+  --font-serif: "Newsreader", "Noto Sans Thai", "Sarabun", Georgia, Cambria, serif;
+  --font-sans: "Inter", "Sarabun", "IBM Plex Sans Thai", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-html[lang="th"] {
-  --font-sans: "Noto Sans Thai", "Sarabun", "Thonburi", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Noto Serif Thai", "Sarabun", "Thonburi", ui-serif, Georgia, serif;
-  letter-spacing: 0;
-}
-
-/* Add variants based on LiveView classes */
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
 @custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
 
-/* Make LiveView wrapper divs transparent for layout */
-[data-phx-session], [data-phx-teleported-src] { display: contents }
+[data-phx-session], [data-phx-teleported-src] {
+  display: contents;
+}
 
-:root {
+/* Night Wire (Default Dark) structural variables */
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --card-border-strong: #3C453E;
+  --rule-strong: #3E4740;
+  --print-shadow-color: #030403;
+  --dock-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.58), 0 1px 4px rgba(0, 0, 0, 0.4);
+  --body-texture: url("/images/textures/night-grid.svg");
+  --body-texture-size: 32px 32px;
+}
+
+/* Signal Print (Light Broadsheet) theme override */
+html[data-theme="light"] {
   color-scheme: light;
+  --color-paper: #F5EFE3;
+  --color-paper-deep: #EAE1CE;
+  --color-surface: #FFFCF5;
+  --color-ink: #141513;
+  --color-ink-soft: #262521;
+  --color-muted: #5A544A;
+  --color-line: #D8CCB6;
+  --color-signal: #E23A2E;
+  --color-signal-deep: #A9251B;
+  --color-on-signal: #FFFCF5;
+  --color-mint: #B8F2D0;
+  --color-mint-ink: #0C4F35;
+  --color-saffron: #F2B84B;
+  --color-sage: #3F5C4F;
+  --color-accent: #E23A2E;
+  --color-accent-soft: #FCE8E4;
+
+  --card-border-strong: #141513;
+  --rule-strong: #141513;
+  --print-shadow-color: #141513;
+  --dock-shadow: 0 8px 24px -6px rgba(20, 21, 19, 0.14), 0 1px 3px rgba(20, 21, 19, 0.08);
+  --body-texture: url("/images/textures/paper-grain.svg");
+  --body-texture-size: 512px 512px;
 }
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   min-height: 100vh;
+  overflow-x: clip;
   background-color: var(--color-paper);
-  background-image:
-    radial-gradient(60rem 30rem at 50% -12%, rgba(194, 65, 12, 0.09), transparent 60%),
-    radial-gradient(40rem 22rem at 100% 0%, rgba(63, 92, 79, 0.06), transparent 55%);
-  background-repeat: no-repeat;
+  background-image: var(--body-texture);
+  background-repeat: repeat;
+  background-size: var(--body-texture-size);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.72;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* Editorial display & wire metadata */
+.font-display {
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
+}
+
+.meta-mono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.3;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thai reading comfort: looped Sarabun body + clean Noto Sans Thai headlines */
+html[lang="th"] body {
+  font-size: 17.5px;
+  line-height: 1.82;
+}
+
+html[lang="th"] .font-display,
+html[lang="th"] .font-serif {
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+html[lang="th"] .meta-mono:not([lang="en"]) {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+html[lang="th"] .thai-body {
+  line-height: 1.82;
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--color-signal);
+  color: var(--color-on-signal);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #d6cbbd transparent;
+  scrollbar-color: var(--color-line) transparent;
 }
 
+/* Classic broadsheet newspaper double-rule divider */
+.news-double-rule {
+  height: 5px;
+  border-top: 2px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+/* Theme-aware focal card border */
+.border-card-strong {
+  border-color: var(--card-border-strong);
+}
+
+/* Theme toggle icon visibility */
+.theme-icon-sun {
+  display: inline-block;
+}
+
+.theme-icon-moon {
+  display: none;
+}
+
+html[data-theme="light"] .theme-icon-sun {
+  display: none;
+}
+
+html[data-theme="light"] .theme-icon-moon {
+  display: inline-block;
+}
+
+/* Seamless editorial character artwork blending:
+   - Night Wire (dark): luminance-inverted bone-ink engraving with preserved coral-red & mint hues,
+     blended via screen so dark paper ground becomes 100% transparent.
+   - Signal Print (light): charcoal ink on cream newsprint via multiply. */
+.news-vignette {
+  mix-blend-mode: screen;
+  filter: brightness(1.08) contrast(1.18) invert(1) hue-rotate(180deg);
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 56%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 56%, transparent 100%);
+}
+
+.news-vignette-frame {
+  mix-blend-mode: screen;
+  filter: brightness(1.08) contrast(1.18) invert(1) hue-rotate(180deg);
+}
+
+html[data-theme="light"] .news-vignette {
+  mix-blend-mode: multiply;
+  filter: contrast(1.16) brightness(1.08);
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 56%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 56%, transparent 100%);
+}
+
+html[data-theme="light"] .news-vignette-frame {
+  mix-blend-mode: multiply;
+  filter: contrast(1.16) brightness(1.08);
+}
+
+/* Reserved ONLY for focal cards and primary CTAs */
+.shadow-print {
+  box-shadow: 4px 4px 0 var(--print-shadow-color);
+}
+
+.btn-press {
+  box-shadow: 3px 3px 0 var(--print-shadow-color);
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.btn-press:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 var(--print-shadow-color);
+}
+
+.btn-press:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--print-shadow-color);
+}
+
+/* Quiet floating elevation for mobile bottom dock */
+.dock-float {
+  box-shadow: var(--dock-shadow);
+}
+
+/* Balanced grade for publisher photography */
+.riso-photo {
+  filter: saturate(0.97) contrast(1.02);
+  transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Perforated newspaper coupon tear line */
+.ticket-perforation {
+  position: relative;
+  border-top: 1px dashed var(--rule-strong);
+  opacity: 0.7;
+}
+
+/* Rubber stamp (active swipe drag & confirmed subscription) */
+.riso-stamp {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 6px;
+  padding: 0.25rem 0.65rem;
+  transform: rotate(-12deg);
+}
+
+/* Subtle page entrance (transform: none on end avoids isolated blend stacking context) */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .animate-rise {
-  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.animate-rise-delayed {
-  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+/* Waveform bars on Listen button */
+@keyframes wave-pulse {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 
-/* Swipe deck: the JS hook only overrides transform/opacity while dragging. */
+#listen-button[aria-pressed="true"] .wave-bar {
+  animation: wave-pulse 720ms ease-in-out infinite;
+  transform-origin: center;
+}
+
+#listen-button[aria-pressed="true"] .wave-bar:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+#listen-button[aria-pressed="true"] .wave-bar:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+#listen-button[aria-pressed="true"] .wave-bar:nth-child(4) {
+  animation-delay: 360ms;
+}
+
+/* Swipe deck */
 .swipe-card {
   position: absolute;
   inset: 0;
-  transform: translateY(var(--stack-y, 0)) scale(var(--stack-scale, 1));
+  transform: translateY(var(--stack-y, 0px)) rotate(var(--stack-rot, 0deg)) scale(var(--stack-scale, 1));
   opacity: var(--stack-opacity, 1);
   transition:
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 260ms ease,
-    box-shadow 260ms ease;
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 120ms ease;
   will-change: transform, opacity;
   touch-action: pan-y;
 }
@@ -117,14 +353,18 @@ body {
 
 .swipe-card[data-offset="1"] {
   z-index: 20;
+  pointer-events: none;
 }
 
 .swipe-card[data-offset="2"] {
   z-index: 10;
+  pointer-events: none;
 }
 
-.swipe-card[data-top="true"]:hover {
-  box-shadow: 0 28px 60px -32px rgba(30, 27, 22, 0.45);
+.swipe-stamp {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 90ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -132,12 +372,16 @@ body {
     scroll-behavior: auto;
   }
 
-  .swipe-card {
+  body,
+  .swipe-card,
+  .btn-press,
+  .riso-photo,
+  .swipe-stamp {
     transition: none;
   }
 
   .animate-rise,
-  .animate-rise-delayed {
+  #listen-button[aria-pressed="true"] .wave-bar {
     animation: none;
   }
 }

@@ -1,9 +1,11 @@
 defmodule OneTopicWeb.Layouts do
   @moduledoc """
-  Layouts and shared chrome for One Topic.
+  Minimal 3-destination Night Wire / Signal Print layout chrome for One Topic.
   """
 
   use OneTopicWeb, :html
+
+  alias OneTopicWeb.Locale
 
   embed_templates "layouts/*"
 
@@ -19,63 +21,87 @@ defmodule OneTopicWeb.Layouts do
   slot :inner_block, required: true
 
   def app(assigns) do
+    assigns = assign(assigns, :today_date, Locale.format_date(assigns.locale, Date.utc_today()))
+
     ~H"""
-    <div class="min-h-screen">
+    <div class="flex min-h-screen flex-col">
+      <%!-- 2px Signal Red reading progress hairline --%>
       <div
         id="reading-progress"
         phx-hook=".ReadingProgress"
-        class="fixed inset-x-0 top-0 z-[80] h-0.5 origin-left bg-accent"
+        class="fixed inset-x-0 top-0 z-[80] h-[2px] origin-left bg-signal"
         style="transform: scaleX(0)"
         aria-hidden="true"
       >
       </div>
 
-      <header class="sticky top-0 z-50 border-b border-line/80 bg-paper/85 backdrop-blur-md">
-        <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3.5 sm:px-8">
-          <.link navigate={~p"/"} class="group flex items-center gap-2.5" aria-label="One Topic home">
-            <span class="grid size-8 place-items-center rounded-full bg-ink text-paper transition-colors group-hover:bg-accent">
-              <span class="size-2 rounded-full bg-paper"></span>
+      <%!-- Streamlined newspaper masthead: Wordmark · 2 primary links · Theme / EN-ไทย / Subscribe --%>
+      <header class="sticky top-0 z-50 bg-paper/95 backdrop-blur-sm">
+        <div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-8">
+          <.link
+            navigate={~p"/"}
+            class="inline-flex min-h-[44px] shrink-0 items-baseline gap-2.5"
+            aria-label="One Topic home"
+          >
+            <span
+              lang="en"
+              class="font-display text-[23px] font-bold leading-none tracking-[-0.025em] text-ink sm:text-[25px]"
+            >
+              One Topic<span class="text-signal">.</span>
             </span>
-            <span class="font-serif text-xl font-semibold tracking-tight text-ink">One Topic</span>
+            <span class="hidden border-l border-line pl-2.5 text-xs text-muted lg:inline">
+              {@today_date}
+            </span>
           </.link>
 
-          <nav aria-label="Main" class="hidden items-center gap-1 sm:flex">
-            <.nav_link to={~p"/"} active={@active == :today}>
-              {t(@locale, :nav_today)}
-            </.nav_link>
-            <.nav_link to={~p"/news"} active={@active == :news}>
+          <nav aria-label="Main" class="hidden items-center gap-7 sm:flex">
+            <.nav_link to={~p"/"} active={@active == :news}>
               {t(@locale, :nav_news)}
             </.nav_link>
-            <.nav_link to={~p"/swipe"} active={@active == :swipe}>
-              {t(@locale, :nav_swipe)}
-            </.nav_link>
-            <.nav_link to={~p"/archive"} active={@active == :archive}>
-              {t(@locale, :nav_archive)}
-            </.nav_link>
-            <.nav_link to={~p"/about"} active={@active == :about}>
-              {t(@locale, :nav_about)}
+            <.nav_link to={~p"/brief"} active={@active == :brief}>
+              {t(@locale, :nav_brief)}
             </.nav_link>
           </nav>
 
-          <div class="flex items-center gap-2">
+          <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <button
+              id="theme-toggle"
+              type="button"
+              phx-hook="ThemeToggle"
+              aria-label="Toggle light and dark theme"
+              aria-pressed="false"
+              class="inline-flex size-9 items-center justify-center rounded-full border border-line bg-surface/85 text-muted transition hover:border-ink/60 hover:text-ink"
+            >
+              <.icon name="hero-sun" class="theme-icon-sun size-[17px]" />
+              <.icon name="hero-moon" class="theme-icon-moon size-[17px]" />
+            </button>
+
             <div
-              class="flex items-center rounded-full border border-line bg-white/60 p-0.5 text-[11px] font-semibold"
+              class="inline-flex items-center rounded-full border border-line bg-surface/85 p-0.5"
               aria-label="Language"
             >
               <a
                 href={~p"/locale/en"}
+                lang="en"
                 class={[
-                  "rounded-full px-2.5 py-1 transition",
-                  if(@locale == "en", do: "bg-ink text-paper", else: "text-muted hover:text-ink")
+                  "inline-flex min-h-[32px] min-w-[36px] items-center justify-center rounded-full px-2.5 font-mono text-[11px] font-semibold tracking-[0.06em] transition",
+                  if(@locale == "en",
+                    do: "bg-ink text-paper",
+                    else: "text-muted hover:text-ink"
+                  )
                 ]}
               >
                 EN
               </a>
               <a
                 href={~p"/locale/th"}
+                lang="th"
                 class={[
-                  "rounded-full px-2.5 py-1 transition",
-                  if(@locale == "th", do: "bg-ink text-paper", else: "text-muted hover:text-ink")
+                  "inline-flex min-h-[32px] min-w-[36px] items-center justify-center rounded-full px-2.5 text-xs font-semibold transition",
+                  if(@locale == "th",
+                    do: "bg-ink text-paper",
+                    else: "text-muted hover:text-ink"
+                  )
                 ]}
               >
                 ไทย
@@ -85,73 +111,70 @@ defmodule OneTopicWeb.Layouts do
             <%= if @active == :admin do %>
               <.link
                 navigate={~p"/"}
-                class="rounded-full border border-line bg-white/70 px-4 py-2 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-white"
+                class="inline-flex min-h-[36px] items-center rounded-full border border-line bg-surface px-3.5 text-xs font-semibold text-ink transition hover:border-ink"
               >
                 {t(@locale, :view_site)}
               </.link>
             <% else %>
               <.link
                 navigate={~p"/subscribe"}
-                class="hidden items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper transition hover:bg-accent sm:inline-flex"
+                class={[
+                  "hidden min-h-[36px] items-center rounded-full px-4 text-xs font-semibold transition sm:inline-flex",
+                  if(@active == :subscribe,
+                    do: "bg-signal text-on-signal",
+                    else: "bg-ink text-paper hover:bg-signal hover:text-on-signal"
+                  )
+                ]}
               >
-                {t(@locale, :nav_subscribe)} <.icon name="hero-arrow-right" class="size-3.5" />
+                {t(@locale, :nav_subscribe)}
               </.link>
             <% end %>
           </div>
         </div>
+        <div class="news-double-rule mx-auto max-w-5xl opacity-80" aria-hidden="true"></div>
       </header>
 
-      <main class="mx-auto w-full max-w-5xl px-5 pb-28 pt-10 sm:px-8 sm:pb-20 sm:pt-14">
+      <main class="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-5 sm:px-8 sm:pb-20 sm:pt-9">
         {render_slot(@inner_block)}
       </main>
 
-      <footer class="border-t border-line/80">
-        <div class="mx-auto flex max-w-5xl flex-col gap-3 px-5 pt-8 pb-24 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:pb-8">
+      <footer class="border-t border-line">
+        <div class="mx-auto flex max-w-5xl flex-col gap-3 px-4 pt-6 pb-28 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:pb-8">
           <p>{t(@locale, :footer_tagline)}</p>
-          <div class="flex flex-wrap items-center gap-4">
-            <.link navigate={~p"/news"} class="transition hover:text-ink">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
+            <.link navigate={~p"/"} class="transition hover:text-ink">
               {t(@locale, :nav_news)}
             </.link>
-            <.link navigate={~p"/archive"} class="transition hover:text-ink">
-              {t(@locale, :nav_archive)}
-            </.link>
-            <.link navigate={~p"/swipe"} class="transition hover:text-ink">
-              {t(@locale, :nav_swipe)}
+            <.link navigate={~p"/brief"} class="transition hover:text-ink">
+              {t(@locale, :nav_brief)}
             </.link>
             <.link navigate={~p"/subscribe"} class="transition hover:text-ink">
               {t(@locale, :nav_subscribe)}
-            </.link>
-            <.link navigate={~p"/about"} class="transition hover:text-ink">
-              {t(@locale, :nav_about)}
             </.link>
           </div>
         </div>
       </footer>
 
+      <%!-- 3-tab floating mobile bottom dock: News · Brief · Subscribe --%>
       <nav
         :if={@active != :admin}
+        id="mobile-bottom-dock"
         aria-label="Main mobile"
-        class="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 backdrop-blur-md sm:hidden"
-        style="padding-bottom: env(safe-area-inset-bottom)"
+        class="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-3 sm:hidden"
+        style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom))"
       >
-        <div class="mx-auto grid max-w-md grid-cols-4">
+        <div class="pointer-events-auto mx-auto grid max-w-sm grid-cols-3 rounded-2xl border border-line bg-surface/95 px-1.5 py-1 dock-float backdrop-blur-md">
           <.tab_link
             to={~p"/"}
-            active={@active in [:today, :swipe]}
-            icon="hero-home"
-            label={t(@locale, :nav_today)}
-          />
-          <.tab_link
-            to={~p"/news"}
             active={@active == :news}
             icon="hero-newspaper"
             label={t(@locale, :nav_news)}
           />
           <.tab_link
-            to={~p"/archive"}
-            active={@active == :archive}
-            icon="hero-archive-box"
-            label={t(@locale, :nav_archive)}
+            to={~p"/brief"}
+            active={@active == :brief}
+            icon="hero-book-open"
+            label={t(@locale, :nav_brief)}
           />
           <.tab_link
             to={~p"/subscribe"}
@@ -196,10 +219,10 @@ defmodule OneTopicWeb.Layouts do
     <.link
       navigate={@to}
       class={[
-        "whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition",
+        "inline-flex h-14 items-center whitespace-nowrap border-b-2 text-[15px] font-medium transition",
         if(@active,
-          do: "bg-ink text-paper",
-          else: "text-muted hover:bg-white/70 hover:text-ink"
+          do: "border-signal font-semibold text-ink",
+          else: "border-transparent text-muted hover:text-ink"
         )
       ]}
     >
@@ -219,12 +242,18 @@ defmodule OneTopicWeb.Layouts do
       navigate={@to}
       aria-current={if(@active, do: "page")}
       class={[
-        "flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition",
-        if(@active, do: "text-accent", else: "text-muted hover:text-ink")
+        "relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[12px] font-medium transition",
+        if(@active, do: "font-semibold text-ink", else: "text-muted hover:text-ink")
       ]}
     >
-      <.icon name={@icon} class="size-5" />
-      <span>{@label}</span>
+      <.icon name={@icon} class="size-[19px]" />
+      <span class="truncate">{@label}</span>
+      <span
+        :if={@active}
+        class="mt-0.5 size-1 rounded-full bg-signal"
+        aria-hidden="true"
+      >
+      </span>
     </.link>
     """
   end

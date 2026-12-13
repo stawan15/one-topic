@@ -1,11 +1,16 @@
-// Shared Tinder-style deck used by /swipe (briefs) and /news (headlines).
+// Shared Signal Print swipe deck used by /swipe (briefs) and /news (headlines).
 //
-// The server renders a stack of cards. This hook only handles the gesture:
-// swipe left = next, swipe right = previous, tap = open.
+// The server renders a stack of 3 cards. This hook handles gestures:
+// swipe left = next, swipe right = previous, tap = open,
+// plus rubber-stamp drag feedback, 8-degree clamped tilt, and threshold haptics.
+const THRESHOLD = 80
+const MAX_ROTATION = 8
+
 const SwipeDeck = {
   mounted() {
     this.animating = false
     this.dragged = false
+    this.hapticFired = false
     this.card = null
     this.pointerId = null
     this.startX = 0
@@ -13,8 +18,26 @@ const SwipeDeck = {
     this.dx = 0
     this.dy = 0
 
+    this.setStamps = (card, dx) => {
+      if (!card) return
+      const nextStamp = card.querySelector("[data-stamp='next']")
+      const prevStamp = card.querySelector("[data-stamp='prev']")
+      const ratio = Math.min(1, Math.max(0, (Math.abs(dx) - 16) / (THRESHOLD - 16)))
+
+      if (nextStamp) nextStamp.style.opacity = dx < -16 ? String(ratio) : "0"
+      if (prevStamp) prevStamp.style.opacity = dx > 16 ? String(ratio) : "0"
+    }
+
+    this.resetStamps = (card) => {
+      if (!card) return
+      card.querySelectorAll("[data-stamp]").forEach((el) => {
+        el.style.opacity = "0"
+      })
+    }
+
     this.onDown = (event) => {
       if (this.animating) return
+      if (event.target.closest("a, button, input, textarea, select")) return
 
       const card = event.target.closest("[data-card][data-top='true']")
       if (!card) return
@@ -26,6 +49,7 @@ const SwipeDeck = {
       this.dx = 0
       this.dy = 0
       this.dragged = false
+      this.hapticFired = false
       card.style.transition = "none"
       card.setPointerCapture?.(event.pointerId)
     }
@@ -43,8 +67,24 @@ const SwipeDeck = {
 
       this.dx = dx
       this.dy = dy
-      this.card.style.transform = `translate(${dx}px, ${dy * 0.2}px) rotate(${dx / 22}deg)`
-      this.card.style.opacity = String(1 - Math.min(Math.abs(dx) / 600, 0.45))
+
+      const rot = Math.max(-MAX_ROTATION, Math.min(MAX_ROTATION, dx / 22))
+      this.card.style.transform = `translate(${dx}px, ${dy * 0.16}px) rotate(${rot}deg)`
+      this.card.style.opacity = String(1 - Math.min(Math.abs(dx) / 620, 0.35))
+      this.setStamps(this.card, dx)
+
+      if (Math.abs(dx) >= THRESHOLD && !this.hapticFired) {
+        this.hapticFired = true
+        if (typeof navigator.vibrate === "function") {
+          try {
+            navigator.vibrate(8)
+          } catch (_e) {
+            // Ignore blocked haptics
+          }
+        }
+      } else if (Math.abs(dx) < THRESHOLD) {
+        this.hapticFired = false
+      }
     }
 
     this.onUp = (event) => {
@@ -55,25 +95,34 @@ const SwipeDeck = {
       const dx = this.dx
       this.card = null
 
-      if (Math.abs(dx) > 80) {
+      if (Math.abs(dx) > THRESHOLD) {
         this.animating = true
         const direction = dx < 0 ? -1 : 1
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-        card.style.transition = "transform 220ms ease, opacity 220ms ease"
-        card.style.transform = `translate(${direction * (window.innerWidth + 120)}px, 0) rotate(${direction * 18}deg)`
-        card.style.opacity = "0"
-
-        setTimeout(() => {
+        if (reducedMotion) {
+          this.resetStamps(card)
           this.pushEvent(direction < 0 ? "next" : "prev")
-        }, 160)
+        } else {
+          card.style.transition =
+            "transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease"
+          card.style.transform = `translate(${direction * (window.innerWidth + 120)}px, 0) rotate(${direction * MAX_ROTATION}deg)`
+          card.style.opacity = "0"
+
+          setTimeout(() => {
+            this.pushEvent(direction < 0 ? "next" : "prev")
+          }, 160)
+        }
       } else {
         card.style.transition = ""
         card.style.transform = ""
         card.style.opacity = ""
+        this.resetStamps(card)
       }
 
       this.dx = 0
       this.dy = 0
+      this.hapticFired = false
       this.pointerId = null
     }
 
@@ -109,7 +158,7 @@ const SwipeDeck = {
 
     this.showImageFallback = (img) => {
       img.style.display = "none"
-      const fallback = img.parentElement.querySelector("[data-image-fallback]")
+      const fallback = img.parentElement?.querySelector("[data-image-fallback]")
       if (fallback) fallback.classList.remove("hidden")
     }
 
@@ -128,13 +177,20 @@ const SwipeDeck = {
     window.addEventListener("keydown", this.onKey)
 
     this.el.querySelectorAll("img[data-news-image]").forEach((img) => {
-      if (img.complete && img.naturalWidth === 0) this.showImageFallback(img)
+      img.style.display = ""
+      if (img.complete && img.naturalWidth === 0) {
+        this.showImageFallback(img)
+      } else {
+        const fallback = img.parentElement?.querySelector("[data-image-fallback]")
+        if (fallback) fallback.classList.add("hidden")
+      }
     })
   },
 
   updated() {
     this.animating = false
     this.dragged = false
+    this.hapticFired = false
     this.card = null
     this.pointerId = null
 
@@ -142,10 +198,17 @@ const SwipeDeck = {
       card.style.transition = ""
       card.style.transform = ""
       card.style.opacity = ""
+      this.resetStamps(card)
     })
 
     this.el.querySelectorAll("img[data-news-image]").forEach((img) => {
-      if (img.complete && img.naturalWidth === 0) this.showImageFallback(img)
+      img.style.display = ""
+      if (img.complete && img.naturalWidth === 0) {
+        this.showImageFallback(img)
+      } else {
+        const fallback = img.parentElement?.querySelector("[data-image-fallback]")
+        if (fallback) fallback.classList.add("hidden")
+      }
     })
   },
 

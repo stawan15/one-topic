@@ -155,7 +155,7 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
           </div>
           <.link
             navigate={~p"/admin"}
-            class="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-white"
+            class="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent/40 hover:bg-paper-deep"
           >
             <.icon name="hero-arrow-left" class="size-4" /> Topics
           </.link>
@@ -166,7 +166,7 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
           id="topic-form"
           phx-change="validate"
           phx-submit="save"
-          class="mt-8 rounded-3xl border border-line bg-white/55 p-5 sm:p-8"
+          class="mt-8 rounded-3xl border border-line bg-surface p-5 sm:p-8"
         >
           <.input
             field={@form[:title]}
@@ -279,7 +279,7 @@ defmodule OneTopicWeb.Admin.TopicFormLive do
             </.button>
             <.link
               navigate={~p"/admin"}
-              class="rounded-full px-4 py-2.5 text-sm font-semibold text-muted transition hover:bg-white/70 hover:text-ink"
+              class="rounded-full px-4 py-2.5 text-sm font-semibold text-muted transition hover:bg-paper-deep hover:text-ink"
             >
               Cancel
             </.link>

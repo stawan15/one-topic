@@ -1,6 +1,6 @@
 defmodule OneTopicWeb.CoreComponents do
   @moduledoc """
-  Small, hand-written UI components shared by the public site and the admin.
+  Restrained Signal Print UI primitives shared by the public site and the admin.
   """
 
   use Phoenix.Component
@@ -31,19 +31,19 @@ defmodule OneTopicWeb.CoreComponents do
       {@rest}
     >
       <div class={[
-        "flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm shadow-xl backdrop-blur",
-        @kind == :info && "border-emerald-200 bg-emerald-50/95 text-emerald-950",
-        @kind == :error && "border-red-200 bg-red-50/95 text-red-950"
+        "flex items-start gap-3 rounded-xl border px-4 py-3 text-sm dock-float",
+        @kind == :info && "border-line bg-surface text-ink",
+        @kind == :error && "border-signal bg-signal text-on-signal"
       ]}>
         <.icon
           :if={@kind == :info}
           name="hero-information-circle"
-          class="mt-0.5 size-5 shrink-0"
+          class="mt-0.5 size-5 shrink-0 text-signal"
         />
         <.icon
           :if={@kind == :error}
           name="hero-exclamation-circle"
-          class="mt-0.5 size-5 shrink-0"
+          class="mt-0.5 size-5 shrink-0 text-on-signal"
         />
         <div class="flex-1">
           <p :if={@title} class="font-semibold">{@title}</p>
@@ -51,7 +51,7 @@ defmodule OneTopicWeb.CoreComponents do
         </div>
         <button
           type="button"
-          class="rounded-full p-1 opacity-50 transition hover:bg-black/5 hover:opacity-100"
+          class="rounded-full p-1 opacity-60 transition hover:opacity-100"
           aria-label={gettext("close")}
         >
           <.icon name="hero-x-mark" class="size-4" />
@@ -66,21 +66,23 @@ defmodule OneTopicWeb.CoreComponents do
   """
   attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
   attr :class, :any
-  attr :variant, :string, values: ~w(primary secondary ghost danger), default: "primary"
+  attr :variant, :string, values: ~w(primary signal secondary ghost danger), default: "primary"
   slot :inner_block, required: true
 
   def button(%{rest: rest} = assigns) do
     variants = %{
-      "primary" => "bg-ink text-paper hover:bg-accent",
+      "primary" =>
+        "border border-card-strong bg-ink text-paper btn-press hover:bg-signal hover:text-on-signal hover:border-signal",
+      "signal" => "border border-card-strong bg-signal text-on-signal btn-press hover:opacity-90",
       "secondary" =>
-        "border border-line bg-white/70 text-ink hover:border-accent/40 hover:bg-white",
-      "ghost" => "text-muted hover:bg-white/70 hover:text-ink",
-      "danger" => "bg-red-600 text-white hover:bg-red-700"
+        "border border-line bg-surface text-ink transition hover:border-ink/60 hover:bg-paper-deep",
+      "ghost" => "text-muted transition hover:bg-paper-deep/60 hover:text-ink",
+      "danger" => "bg-signal text-on-signal transition hover:opacity-90"
     }
 
     assigns =
       assign(assigns, :class, [
-        "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50",
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50",
         Map.fetch!(variants, assigns.variant),
         Map.get(assigns, :class)
       ])
@@ -155,7 +157,7 @@ defmodule OneTopicWeb.CoreComponents do
     <div class="mb-5">
       <label
         for={@id}
-        class="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white/60 px-3.5 py-3 transition hover:border-accent/30 hover:bg-white"
+        class="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface px-3.5 py-3 transition hover:border-ink/40"
       >
         <input
           type="hidden"
@@ -170,7 +172,7 @@ defmodule OneTopicWeb.CoreComponents do
           name={@name}
           value="true"
           checked={@checked}
-          class={@class || "mt-0.5 size-4 rounded border-line text-accent focus:ring-accent"}
+          class={@class || "mt-0.5 size-4 rounded border-line text-signal focus:ring-signal"}
           {@rest}
         />
         <span class="text-sm leading-6 text-ink">{@label}</span>
@@ -190,8 +192,8 @@ defmodule OneTopicWeb.CoreComponents do
           name={@name}
           class={[
             @class ||
-              "w-full appearance-none rounded-xl border border-line bg-white/80 px-3.5 py-2.5 text-base text-ink shadow-sm transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10",
-            @errors != [] && (@error_class || "border-red-400")
+              "min-h-12 w-full appearance-none rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base text-ink transition focus:border-ink focus:outline-none",
+            @errors != [] && (@error_class || "border-signal")
           ]}
           multiple={@multiple}
           {@rest}
@@ -215,8 +217,8 @@ defmodule OneTopicWeb.CoreComponents do
           name={@name}
           class={[
             @class ||
-              "min-h-32 w-full rounded-xl border border-line bg-white/80 px-3.5 py-3 text-base leading-7 text-ink shadow-sm transition placeholder:text-muted/60 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10",
-            @errors != [] && (@error_class || "border-red-400")
+              "min-h-32 w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-base leading-7 text-ink transition placeholder:text-muted/65 focus:border-ink focus:outline-none",
+            @errors != [] && (@error_class || "border-signal")
           ]}
           {@rest}
         >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
@@ -238,8 +240,8 @@ defmodule OneTopicWeb.CoreComponents do
           value={Phoenix.HTML.Form.normalize_value(@type, @value)}
           class={[
             @class ||
-              "w-full rounded-xl border border-line bg-white/80 px-3.5 py-2.5 text-base text-ink shadow-sm transition placeholder:text-muted/60 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10",
-            @errors != [] && (@error_class || "border-red-400")
+              "min-h-12 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base text-ink transition placeholder:text-muted/65 focus:border-ink focus:outline-none",
+            @errors != [] && (@error_class || "border-signal")
           ]}
           {@rest}
         />
@@ -251,8 +253,8 @@ defmodule OneTopicWeb.CoreComponents do
 
   defp error(assigns) do
     ~H"""
-    <p class="mt-1.5 flex items-center gap-1.5 text-sm text-red-700">
-      <.icon name="hero-exclamation-circle" class="size-4" />
+    <p class="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-signal-deep">
+      <.icon name="hero-exclamation-circle" class="size-4 shrink-0" />
       {render_slot(@inner_block)}
     </p>
     """
@@ -275,10 +277,10 @@ defmodule OneTopicWeb.CoreComponents do
   def show(js \\ %JS{}, selector) do
     JS.show(js,
       to: selector,
-      time: 300,
+      time: 220,
       transition:
-        {"transition-all ease-out duration-300",
-         "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95",
+        {"transition-all ease-out duration-200",
+         "opacity-0 translate-y-3 sm:translate-y-0 sm:scale-95",
          "opacity-100 translate-y-0 sm:scale-100"}
     )
   end
@@ -286,10 +288,10 @@ defmodule OneTopicWeb.CoreComponents do
   def hide(js \\ %JS{}, selector) do
     JS.hide(js,
       to: selector,
-      time: 200,
+      time: 180,
       transition:
-        {"transition-all ease-in duration-200", "opacity-100 translate-y-0 sm:scale-100",
-         "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"}
+        {"transition-all ease-in duration-150", "opacity-100 translate-y-0 sm:scale-100",
+         "opacity-0 translate-y-3 sm:translate-y-0 sm:scale-95"}
     )
   end
 
