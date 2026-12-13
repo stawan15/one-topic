@@ -54,15 +54,56 @@ if config_env() == :prod do
       For example: ecto://USER:PASS@HOST/DATABASE
       """
 
+  # Normalize Neon / managed PostgreSQL query parameters so Postgrex accepts
+  # copy-pasted URLs like `?sslmode=require&channel_binding=require` and
+  # transaction-pooled `-pooler` hosts out of the box.
+  db_uri = URI.parse(database_url)
+  db_query = URI.decode_query(db_uri.query || "")
+  db_host = db_uri.host || ""
+
+  clean_query =
+    db_query
+    |> Map.drop(["sslmode", "channel_binding"])
+    |> case do
+      empty when map_size(empty) == 0 -> nil
+      rest -> URI.encode_query(rest)
+    end
+
+  clean_database_url = URI.to_string(%{db_uri | query: clean_query})
+
+  database_ssl? =
+    System.get_env("DATABASE_SSL") in ~w(true 1) or
+      Map.get(db_query, "sslmode") in ~w(require verify-ca verify-full) or
+      String.ends_with?(db_host, ".neon.tech")
+
+  channel_binding_opt =
+    case Map.get(db_query, "channel_binding") do
+      "require" -> [channel_binding: :require]
+      "prefer" -> [channel_binding: :prefer]
+      "disable" -> [channel_binding: :disable]
+      _ -> []
+    end
+
+  prepare_opt =
+    if System.get_env("DATABASE_PREPARE") == "unnamed" or String.contains?(db_host, "-pooler") do
+      [prepare: :unnamed]
+    else
+      []
+    end
+
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
-  config :one_topic, OneTopic.Repo,
-    # ssl: true,
-    url: database_url,
-    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
-    # For machines with several cores, consider starting multiple pools of `pool_size`
-    # pool_count: 4,
-    socket_options: maybe_ipv6
+  repo_opts =
+    [
+      url: clean_database_url,
+      pool_size: String.to_integer(System.get_env("POOL_SIZE") || "5"),
+      socket_options: maybe_ipv6
+    ] ++
+      if(database_ssl?, do: [ssl: true], else: []) ++
+      channel_binding_opt ++
+      prepare_opt
+
+  config :one_topic, OneTopic.Repo, repo_opts
 
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you
@@ -76,7 +117,10 @@ if config_env() == :prod do
       You can generate one by calling: mix phx.gen.secret
       """
 
-  host = System.get_env("PHX_HOST") || "example.com"
+  host =
+    System.get_env("PHX_HOST") ||
+      System.get_env("RENDER_EXTERNAL_HOSTNAME") ||
+      "example.com"
 
   config :one_topic, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 

@@ -20,6 +20,10 @@ defmodule OneTopicWeb.Router do
   end
 
   scope "/", OneTopicWeb do
+    get "/health", HealthController, :index
+  end
+
+  scope "/", OneTopicWeb do
     pipe_through :browser
 
     live "/", NewsLive, :index
