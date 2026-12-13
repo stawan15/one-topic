@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: one-topic
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PHX_SERVER
+        value: "true"
+      - key: POOL_SIZE
+        value: "5"
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_USER
+        value: "admin"
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: OPENCODE_API_KEY
+        sync: false
+      - key: OPENCODE_MODEL
+        value: "deepseek-v4.1-flash"

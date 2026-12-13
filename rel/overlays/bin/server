@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+cd -P -- "$(dirname -- "$0")"
+
+if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
+  ./one_topic eval "OneTopic.Release.migrate_and_seed()"
+fi
+
+PHX_SERVER=true exec ./one_topic start
