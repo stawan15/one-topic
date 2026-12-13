@@ -63,83 +63,91 @@ defmodule OneTopicWeb.SubscribeLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} active={@active} locale={@locale}>
-      <div class="mx-auto grid max-w-4xl gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-14">
-        <div class="animate-rise">
-          <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-accent">
-            {t(@locale, :subscribe_title)}
-          </p>
-          <h1 class="mt-4 text-balance font-serif text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
-            {t(@locale, :subscribe_heading)}
-          </h1>
-          <p class="mt-4 text-lg leading-8 text-muted">
-            {t(@locale, :subscribe_intro)}
-          </p>
+      <div class="mx-auto max-w-[560px] py-2 sm:py-5">
+        <%!-- Classic newspaper home-delivery coupon with courier character art --%>
+        <section class="relative overflow-hidden rounded-[20px] border border-dashed border-ink/45 bg-surface animate-rise">
+          <div class="px-6 pt-6 pb-5 sm:px-9 sm:pt-8">
+            <div class="flex items-center justify-between gap-2">
+              <p class="meta-mono text-signal-deep">
+                {t(@locale, :newspaper_clip_label)}
+              </p>
+              <span class="meta-mono text-muted">{t(@locale, :badge_90_sec)}</span>
+            </div>
 
-          <ul class="mt-6 space-y-3 text-sm leading-6 text-ink/85">
-            <li class="flex items-start gap-3">
-              <.icon name="hero-check-circle" class="mt-0.5 size-5 text-accent" />
-              {t(@locale, :subscribe_point1)}
-            </li>
-            <li class="flex items-start gap-3">
-              <.icon name="hero-check-circle" class="mt-0.5 size-5 text-accent" />
-              {t(@locale, :subscribe_point2)}
-            </li>
-            <li class="flex items-start gap-3">
-              <.icon name="hero-check-circle" class="mt-0.5 size-5 text-accent" />
-              {t(@locale, :subscribe_point3)}
-            </li>
-          </ul>
+            <figure class="my-4">
+              <img
+                src={~p"/images/art/subscribe-courier.jpg"}
+                alt=""
+                class="news-vignette-frame mx-auto max-h-48 w-auto object-contain"
+                width="480"
+                height="270"
+              />
+            </figure>
 
-          <p class="mt-8 text-xs leading-5 text-muted">
-            {t(@locale, :subscribe_privacy)}
-          </p>
-        </div>
+            <h1 class="text-balance font-display text-[32px] font-semibold leading-[1.16] text-ink sm:text-[40px]">
+              {t(@locale, :subscribe_poster_heading)}
+            </h1>
 
-        <div class="animate-rise-delayed">
-          <div class="rounded-3xl border border-line bg-white/70 p-6 shadow-sm sm:p-8">
+            <p class="mt-3 text-[16px] leading-[1.72] text-ink-soft thai-body">
+              {t(@locale, :subscribe_intro)}
+            </p>
+          </div>
+
+          <div class="ticket-perforation" aria-hidden="true"></div>
+
+          <div class="p-6 sm:p-9">
             <%= cond do %>
               <% @subscribed == :confirmation_sent -> %>
-                <div class="flex size-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
-                  <.icon name="hero-envelope" class="size-5" />
-                </div>
-                <h2 class="mt-4 font-serif text-2xl font-semibold text-ink">
-                  {t(@locale, :check_inbox_title)}
-                </h2>
-                <p class="mt-2 text-sm leading-6 text-muted">
-                  {t(@locale, :check_inbox_text, %{email: @email})}
-                </p>
-                <p class="mt-4 text-xs leading-5 text-muted">
-                  {t(@locale, :check_inbox_note)}
-                </p>
-                <%= if @dev_routes do %>
-                  <p class="mt-4 rounded-xl bg-paper-deep/60 p-3 text-xs leading-5 text-muted">
-                    {t(@locale, :dev_mailbox_prefix)}
-                    <.link href="/dev/mailbox" class="font-semibold text-accent hover:text-ink">
-                      /dev/mailbox
-                    </.link>
+                <div class="relative">
+                  <span class="riso-stamp absolute right-0 top-0 border-signal text-[11px] text-signal">
+                    {t(@locale, :subscribe_confirmed_stamp)}
+                  </span>
+
+                  <h2 class="pr-24 font-display text-2xl font-semibold text-ink">
+                    {t(@locale, :check_inbox_title)}
+                  </h2>
+                  <p class="mt-2.5 text-[16px] leading-7 text-ink-soft">
+                    {t(@locale, :check_inbox_text, %{email: @email})}
                   </p>
-                <% end %>
-              <% @subscribed == :already_confirmed -> %>
-                <div class="flex size-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-800">
-                  <.icon name="hero-check" class="size-5" />
+                  <p class="mt-3 text-sm leading-6 text-muted">
+                    {t(@locale, :check_inbox_note)}
+                  </p>
+                  <%= if @dev_routes do %>
+                    <p class="mt-4 border-t border-dashed border-line pt-3 text-xs leading-5 text-muted">
+                      {t(@locale, :dev_mailbox_prefix)}
+                      <.link
+                        href="/dev/mailbox"
+                        class="font-semibold text-signal-deep underline underline-offset-4 hover:text-ink"
+                      >
+                        /dev/mailbox
+                      </.link>
+                    </p>
+                  <% end %>
                 </div>
-                <h2 class="mt-4 font-serif text-2xl font-semibold text-ink">
-                  {t(@locale, :already_title)}
-                </h2>
-                <p class="mt-2 text-sm leading-6 text-muted">
-                  {t(@locale, :already_text, %{email: @email})}
-                </p>
-                <.link
-                  navigate={~p"/"}
-                  class="mt-5 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-paper transition hover:bg-accent"
-                >
-                  {t(@locale, :read_today)} <.icon name="hero-arrow-right" class="size-3.5" />
-                </.link>
+              <% @subscribed == :already_confirmed -> %>
+                <div class="relative">
+                  <span class="riso-stamp absolute right-0 top-0 border-mint-ink bg-mint/60 text-[11px] text-mint-ink">
+                    {t(@locale, :subscribe_already_stamp)}
+                  </span>
+
+                  <h2 class="pr-28 font-display text-2xl font-semibold text-ink">
+                    {t(@locale, :already_title)}
+                  </h2>
+                  <p class="mt-2.5 text-[16px] leading-7 text-ink-soft">
+                    {t(@locale, :already_text, %{email: @email})}
+                  </p>
+                  <.link
+                    navigate={~p"/brief"}
+                    class="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full border border-card-strong bg-ink px-5 text-sm font-semibold text-paper btn-press hover:bg-signal hover:text-on-signal hover:border-signal"
+                  >
+                    {t(@locale, :read_today)} <.icon name="hero-arrow-right" class="size-4" />
+                  </.link>
+                </div>
               <% true -> %>
-                <h2 class="font-serif text-2xl font-semibold text-ink">
+                <h2 class="font-display text-xl font-semibold text-ink">
                   {t(@locale, :subscribe_form_title)}
                 </h2>
-                <p class="mt-2 text-sm leading-6 text-muted">
+                <p class="mt-1 text-[15px] leading-6 text-muted">
                   {t(@locale, :subscribe_form_text)}
                 </p>
 
@@ -156,20 +164,27 @@ defmodule OneTopicWeb.SubscribeLive do
                     label={t(@locale, :email_label)}
                     placeholder={t(@locale, :email_placeholder)}
                     autocomplete="email"
+                    class="min-h-12 w-full rounded-none border-0 border-b border-ink bg-transparent px-0 py-2.5 text-lg text-ink placeholder:text-muted/60 transition focus:border-b-2 focus:border-signal focus:outline-none"
+                    error_class="border-signal"
                     required
                   />
 
-                  <.button type="submit" class="w-full">
-                    {t(@locale, :subscribe_button)} <.icon name="hero-arrow-right" class="size-4" />
+                  <.button type="submit" variant="signal" class="mt-2 w-full">
+                    {t(@locale, :subscribe_button)}
+                    <.icon name="hero-arrow-right" class="size-4" />
                   </.button>
 
-                  <p class="mt-3 text-center text-xs leading-5 text-muted">
+                  <p class="mt-4 text-center text-[13px] leading-5 text-muted">
                     {t(@locale, :subscribe_note)}
                   </p>
                 </.form>
             <% end %>
           </div>
-        </div>
+        </section>
+
+        <p class="mt-5 px-2 text-center text-[13px] leading-6 text-muted">
+          {t(@locale, :subscribe_privacy)}
+        </p>
       </div>
     </Layouts.app>
     """

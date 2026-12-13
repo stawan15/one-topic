@@ -22,12 +22,9 @@ defmodule OneTopicWeb.Router do
   scope "/", OneTopicWeb do
     pipe_through :browser
 
-    live "/", TodayLive, :index
-    live "/news", NewsLive, :index
-    live "/swipe", SwipeLive, :index
-    live "/archive", ArchiveLive, :index
+    live "/", NewsLive, :index
+    live "/brief", TodayLive, :index
     live "/topics/:slug", TopicLive, :show
-    live "/about", AboutLive, :index
     live "/subscribe", SubscribeLive, :index
     get "/locale/:locale", LocaleController, :set
     get "/confirm/:token", SubscriberController, :confirm

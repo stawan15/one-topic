@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  
+  <defs>
+    <pattern id="og-ht-ink" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="6" cy="6" r="2.1" fill="#141513" fill-opacity="0.22" />
+    </pattern>
+    <pattern id="og-ht-ink-dense" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="5" cy="5" r="2.5" fill="#141513" fill-opacity="0.42" />
+    </pattern>
+    <pattern id="og-ht-red" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="6" cy="6" r="2.4" fill="#E23A2E" fill-opacity="0.72" />
+    </pattern>
+    <pattern id="og-ht-mint" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="6" cy="6" r="2.4" fill="#0C4F35" fill-opacity="0.28" />
+    </pattern>
+    <pattern id="og-lines" width="16" height="16" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="8" x2="16" y2="8" stroke="#141513" stroke-opacity="0.14" stroke-width="1.5" />
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#F5EFE3" />
+  <rect x="740" y="0" width="460" height="630" fill="#EAE1CE" />
+  <rect x="740" y="0" width="460" height="630" fill="url(#og-ht-ink)" opacity="0.45" />
+  <line x1="740" y1="0" x2="740" y2="630" stroke="#DDD2BF" stroke-width="2" />
+  <!-- Top editorial rule -->
+  <line x1="80" y1="92" x2="660" y2="92" stroke="#141513" stroke-width="2" />
+  <circle cx="92" cy="64" r="8" fill="#E23A2E" />
+  <!-- Bold print wordmark -->
+  <text x="80" y="290" font-family="Newsreader, Georgia, serif" font-size="112" font-weight="700" letter-spacing="-2.4" fill="#141513">One Topic<tspan fill="#E23A2E">.</tspan></text>
+  <text x="84" y="366" font-family="Inter, sans-serif" font-size="30" fill="#3B3933">One important story each day, in 90 seconds.</text>
+  <line x1="80" y1="528" x2="660" y2="528" stroke="#DDD2BF" stroke-width="2" />
+  <text x="80" y="568" font-family="IBM Plex Mono, monospace" font-size="18" letter-spacing="2.4" fill="#6E675B">ENGLISH · ไทย · DAILY BRIEF</text>
+  <!-- Right geometric halftone globe composition -->
+  <circle cx="984" cy="326" r="172" fill="url(#og-ht-red)" />
+  <circle cx="956" cy="312" r="164" fill="#141513" fill-opacity="0.92" />
+  <ellipse cx="956" cy="312" rx="84" ry="164" fill="none" stroke="#F5EFE3" stroke-width="2" stroke-opacity="0.55" />
+  <ellipse cx="956" cy="312" rx="164" ry="64" fill="none" stroke="#F5EFE3" stroke-width="2" stroke-opacity="0.55" />
+  <circle cx="1096" cy="212" r="36" fill="#E23A2E" style="mix-blend-mode:multiply" />
+</svg>

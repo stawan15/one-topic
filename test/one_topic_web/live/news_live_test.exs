@@ -4,7 +4,7 @@ defmodule OneTopicWeb.NewsLiveTest do
   import Phoenix.LiveViewTest
   import OneTopic.NewsFixtures
 
-  test "shows recent headlines and filters to cyber", %{conn: conn} do
+  test "shows recent headlines on the homepage and filters to cyber", %{conn: conn} do
     thai_source = source_fixture(%{name: "Thai Feed", locale: "th", category: "World"})
     thai = article_fixture(thai_source, %{title: "ข่าวไทยทดสอบ"})
 
@@ -16,7 +16,7 @@ defmodule OneTopicWeb.NewsLiveTest do
         image_url: "https://example.com/cyber.jpg"
       })
 
-    {:ok, view, html} = live(conn, ~p"/news")
+    {:ok, view, html} = live(conn, ~p"/")
 
     assert html =~ "CVE-2026-1234 test"
     assert html =~ "ข่าวไทยทดสอบ"
@@ -35,7 +35,7 @@ defmodule OneTopicWeb.NewsLiveTest do
     source = source_fixture(%{category: "Cyber"})
     article = article_fixture(source, %{url: "https://example.com/cyber-story"})
 
-    {:ok, view, _html} = live(conn, ~p"/news")
+    {:ok, view, _html} = live(conn, ~p"/")
 
     view
     |> render_hook("open", %{"key" => to_string(article.id)})
@@ -48,9 +48,20 @@ defmodule OneTopicWeb.NewsLiveTest do
     _article = article_fixture(source, %{title: "พาดหัวภาษาไทย"})
     conn = Plug.Test.init_test_session(conn, %{"locale" => "th"})
 
-    {:ok, _view, html} = live(conn, ~p"/news")
+    {:ok, _view, html} = live(conn, ~p"/")
 
     assert html =~ "พาดหัวภาษาไทย"
     assert html =~ "เกิดอะไรขึ้นตอนนี้"
+  end
+
+  test "renders swipe stamps and character fallback art", %{conn: conn} do
+    cyber_source = source_fixture(%{name: "Cyber Desk", locale: "en", category: "Cyber"})
+    _article = article_fixture(cyber_source, %{title: "Fallback artwork card", image_url: nil})
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    assert has_element?(view, "#news-card-0 [data-stamp='next']")
+    assert has_element?(view, "#news-card-0 [data-stamp='prev']")
+    assert has_element?(view, "#news-card-0 img[src='/images/art/cat-cyber.jpg']")
   end
 end
