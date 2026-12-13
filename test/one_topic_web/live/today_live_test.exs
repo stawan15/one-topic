@@ -1,8 +1,10 @@
 defmodule OneTopicWeb.TodayLiveTest do
-  use OneTopicWeb.ConnCase, async: true
+  use OneTopicWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
   import OneTopic.NewsFixtures
+
+  alias OneTopic.News.Autopilot
 
   test "shows today's brief and past briefs archive on /brief", %{conn: conn} do
     topic_fixture(%{
@@ -85,5 +87,37 @@ defmodule OneTopicWeb.TodayLiveTest do
 
     assert has_element?(view, "#archive", "Cyber brief")
     refute has_element?(view, "#archive", "World brief")
+  end
+
+  test "updates /brief live when Autopilot publishes today's brief over PubSub", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/brief")
+
+    refute has_element?(view, "#brief")
+
+    Phoenix.PubSub.broadcast(
+      OneTopic.PubSub,
+      Autopilot.pubsub_topic(),
+      {:autopilot_status, :running}
+    )
+
+    assert has_element?(view, "#brief-preparing-banner")
+
+    published =
+      topic_fixture(%{
+        title: "Fresh Autopilot Morning Brief",
+        category: "World",
+        locale: "en",
+        published_on: Date.utc_today(),
+        status: :published
+      })
+
+    Phoenix.PubSub.broadcast(
+      OneTopic.PubSub,
+      Autopilot.pubsub_topic(),
+      {:brief_published, published}
+    )
+
+    assert has_element?(view, "#brief", "Fresh Autopilot Morning Brief")
+    refute has_element?(view, "#brief-preparing-banner")
   end
 end

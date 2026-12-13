@@ -10,7 +10,8 @@ import Config
 config :one_topic,
   ecto_repos: [OneTopic.Repo],
   generators: [timestamp_type: :utc_datetime],
-  news_images_async: true
+  news_images_async: true,
+  autopilot_enabled: true
 
 # Configure the endpoint
 config :one_topic, OneTopicWeb.Endpoint,

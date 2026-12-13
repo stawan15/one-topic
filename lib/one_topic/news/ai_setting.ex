@@ -17,6 +17,7 @@ defmodule OneTopic.News.AISetting do
     field :api_key, :string
     field :base_url, :string, default: @default_base_url
     field :model, :string, default: @default_model
+    field :auto_publish, :boolean, default: true
     field :clear_api_key, :boolean, virtual: true, default: false
 
     timestamps(type: :utc_datetime)
@@ -29,7 +30,7 @@ defmodule OneTopic.News.AISetting do
   @doc false
   def changeset(setting, attrs) do
     setting
-    |> cast(attrs, [:api_key, :base_url, :model, :clear_api_key])
+    |> cast(attrs, [:api_key, :base_url, :model, :auto_publish, :clear_api_key])
     |> normalize_fields()
     |> validate_required([:base_url, :model])
     |> validate_format(:base_url, ~r/^https?:\/\//,

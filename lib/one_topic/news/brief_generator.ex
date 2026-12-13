@@ -55,7 +55,8 @@ defmodule OneTopic.News.BriefGenerator do
       source: source,
       masked_key: AISetting.masked_api_key(key),
       base_url: resolve_base_url([], db_setting),
-      model: resolve_model([], db_setting)
+      model: resolve_model([], db_setting),
+      auto_publish?: if(db_setting, do: db_setting.auto_publish != false, else: true)
     }
   end
 
