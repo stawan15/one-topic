@@ -210,7 +210,9 @@ defmodule OneTopicWeb.Locale do
       badge_90_sec: "90 sec",
       newspaper_masthead_sub: "The Daily 90-Second Broadsheet",
       newspaper_dispatch: "Morning Dispatch",
-      newspaper_clip_label: "Home Delivery Coupon"
+      newspaper_clip_label: "Home Delivery Coupon",
+      brief_preparing:
+        "Preparing today's brief from the latest headlines — this page updates automatically..."
     },
     "th" => %{
       nav_today: "วันนี้",
@@ -369,7 +371,8 @@ defmodule OneTopicWeb.Locale do
       badge_90_sec: "90 วินาที",
       newspaper_masthead_sub: "หนังสือพิมพ์ฉบับย่อ อ่านจบใน 90 วินาที",
       newspaper_dispatch: "ฉบับเช้าวันนี้",
-      newspaper_clip_label: "คูปองรับหนังสือพิมพ์รายวัน"
+      newspaper_clip_label: "คูปองรับหนังสือพิมพ์รายวัน",
+      brief_preparing: "กำลังสรุปบรีฟวันนี้จากข่าวล่าสุดให้อัตโนมัติ หน้านี้จะอัปเดตเองในไม่กี่วินาที..."
     }
   }
 

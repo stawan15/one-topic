@@ -4,6 +4,7 @@ defmodule OneTopicWeb.TodayLive do
   import OneTopicWeb.TopicComponents
 
   alias OneTopic.News
+  alias OneTopic.News.Autopilot
   alias OneTopicWeb.Locale
 
   @impl true
@@ -13,6 +14,21 @@ defmodule OneTopicWeb.TodayLive do
     previous_topic = topic && News.get_previous_topic(topic)
     topics = News.list_published_topics(locale)
     categories = topics |> Enum.map(& &1.category) |> Enum.uniq()
+    needs_today_brief? = not News.has_real_published_brief_for_date?(locale)
+
+    preparing_brief? =
+      if connected?(socket) do
+        Phoenix.PubSub.subscribe(OneTopic.PubSub, Autopilot.pubsub_topic())
+
+        if needs_today_brief? and Autopilot.active?() do
+          Autopilot.trigger(preferred_locale: locale)
+          true
+        else
+          needs_today_brief? and Autopilot.status().running?
+        end
+      else
+        false
+      end
 
     {:ok,
      socket
@@ -22,12 +38,45 @@ defmodule OneTopicWeb.TodayLive do
      |> assign(:active, :brief)
      |> assign(:topic, topic)
      |> assign(:previous_topic, previous_topic)
+     |> assign(:preparing_brief?, preparing_brief?)
      |> assign(:mode, :full)
      |> assign(:selected_category, "all")
      |> assign(:categories, categories)
      |> assign(:total_count, length(topics))
      |> stream_configure(:topics, dom_id: fn %{topic: item} -> "topics-#{item.id}" end)
      |> stream(:topics, index_topics(topics))}
+  end
+
+  @impl true
+  def handle_info({:brief_published, %{locale: locale}}, %{assigns: %{locale: locale}} = socket) do
+    topic = News.get_today_topic(locale)
+    previous_topic = topic && News.get_previous_topic(topic)
+    all_topics = News.list_published_topics(locale)
+    categories = all_topics |> Enum.map(& &1.category) |> Enum.uniq()
+    visible_topics = filter_by_category(all_topics, socket.assigns.selected_category)
+
+    {:noreply,
+     socket
+     |> assign(:topic, topic)
+     |> assign(:previous_topic, previous_topic)
+     |> assign(:page_description, topic && topic.summary)
+     |> assign(:preparing_brief?, false)
+     |> assign(:categories, categories)
+     |> assign(:total_count, length(visible_topics))
+     |> stream(:topics, index_topics(visible_topics), reset: true)}
+  end
+
+  def handle_info({:brief_published, _other_locale_topic}, socket) do
+    {:noreply, socket}
+  end
+
+  def handle_info({:autopilot_status, :running}, socket) do
+    needs_today_brief? = not News.has_real_published_brief_for_date?(socket.assigns.locale)
+    {:noreply, assign(socket, :preparing_brief?, needs_today_brief?)}
+  end
+
+  def handle_info({:autopilot_status, _done}, socket) do
+    {:noreply, assign(socket, :preparing_brief?, false)}
   end
 
   @impl true
@@ -67,6 +116,18 @@ defmodule OneTopicWeb.TodayLive do
             <.icon name="hero-arrow-left" class="size-3.5" />
             <span>{t(@locale, :swipe_all_news)}</span>
           </.link>
+        </div>
+
+        <%!-- Live autopilot preparing notice (auto-hides once today's brief arrives) --%>
+        <div
+          :if={@preparing_brief?}
+          id="brief-preparing-banner"
+          role="status"
+          aria-live="polite"
+          class="mb-6 flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-ink-soft"
+        >
+          <span class="size-2 shrink-0 animate-pulse rounded-full bg-mint" aria-hidden="true"></span>
+          <span>{t(@locale, :brief_preparing)}</span>
         </div>
 
         <%= if @topic do %>

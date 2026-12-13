@@ -65,6 +65,17 @@ defmodule OneTopic.News do
     )
   end
 
+  def has_real_published_brief_for_date?(locale, date \\ Date.utc_today()) do
+    Repo.exists?(
+      from t in Topic,
+        where:
+          t.status == :published and
+            t.locale == ^locale and
+            t.published_on == ^date and
+            t.category != "About"
+    )
+  end
+
   def get_previous_topic(%Topic{published_on: date, locale: locale}) do
     Repo.one(
       from t in Topic,
@@ -229,6 +240,10 @@ defmodule OneTopic.News do
   end
 
   def mark_article_used_by_url(_url), do: {0, nil}
+
+  def latest_article_fetched_at do
+    Repo.one(from a in Article, select: max(a.fetched_at))
+  end
 
   ## Subscribers
 

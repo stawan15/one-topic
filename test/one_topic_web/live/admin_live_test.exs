@@ -132,8 +132,10 @@ defmodule OneTopicWeb.AdminLiveTest do
     {:ok, view, _html} = live(admin_conn(conn), ~p"/admin/settings")
 
     assert has_element?(view, "#ai-settings-status")
+    assert has_element?(view, "#autopilot-status")
     assert has_element?(view, "#ai-settings-form")
     assert has_element?(view, "#test-ai-connection-btn")
+    assert has_element?(view, "#run-autopilot-btn")
 
     # Click a preset model chip
     view
@@ -160,14 +162,16 @@ defmodule OneTopicWeb.AdminLiveTest do
     saved = News.get_ai_setting()
     assert saved.api_key == "sk-live-secret-key-4321"
     assert saved.model == "glm-5.3"
+    assert saved.auto_publish == true
 
-    # Re-saving with blank api_key preserves the stored key
+    # Re-saving with blank api_key preserves the stored key and can toggle auto_publish
     view
     |> form("#ai-settings-form",
       ai_setting: %{
         api_key: "",
         base_url: "https://opencode.ai/inference/go/openai/v1",
-        model: "deepseek-v4.1-flash"
+        model: "deepseek-v4.1-flash",
+        auto_publish: "false"
       }
     )
     |> render_submit()
@@ -175,6 +179,7 @@ defmodule OneTopicWeb.AdminLiveTest do
     updated = News.get_ai_setting()
     assert updated.api_key == "sk-live-secret-key-4321"
     assert updated.model == "deepseek-v4.1-flash"
+    assert updated.auto_publish == false
 
     # Checking clear_api_key removes the saved key from the database
     view
